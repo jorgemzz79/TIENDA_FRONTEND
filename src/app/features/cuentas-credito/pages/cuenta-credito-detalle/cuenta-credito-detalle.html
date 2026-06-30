@@ -1,0 +1,158 @@
+<div class="container mt-4">
+  <div class="mb-3">
+    <a routerLink="/cuentas-credito" class="btn btn-link ps-0 text-decoration-none">
+      ← Regresar
+    </a>
+    <h3 class="mb-0">Detalle de cuenta de crédito</h3>
+  </div>
+
+  @if (exitoAbono()) {
+    <div class="alert alert-success">
+      Abono registrado correctamente. El estado de cuenta ya refleja el movimiento.
+    </div>
+  }
+
+  @if (exitoImpresion()) {
+    <div class="alert alert-success">
+      {{ exitoImpresion() }}
+    </div>
+  }
+
+  @if (errorImpresion()) {
+    <div class="alert alert-danger">
+      {{ errorImpresion() }}
+    </div>
+  }
+
+  @if (error()) {
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="text-center my-4">
+      <div class="spinner-border text-primary"></div>
+      <div class="mt-2">Cargando detalle...</div>
+    </div>
+  } @else if (saldo()) {
+    <div class="row g-3 mb-3">
+      <div class="col-md-3">
+        <div class="card">
+          <div class="card-body">
+            <small class="text-muted">Folio</small>
+            <div class="fw-semibold">{{ saldo()!.folio }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <div class="card">
+          <div class="card-body">
+            <small class="text-muted">Titular</small>
+            <div class="fw-semibold">{{ saldo()!.titular }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-2">
+        <div class="card">
+          <div class="card-body">
+            <small class="text-muted">Límite</small>
+            <div class="fw-semibold">{{ saldo()!.limite_credito }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-2">
+        <div class="card">
+          <div class="card-body">
+            <small class="text-muted">Saldo actual</small>
+            <div class="fw-semibold">{{ saldo()!.saldo_actual }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-2">
+        <div class="card">
+          <div class="card-body">
+            <small class="text-muted">Disponible</small>
+            <div class="fw-semibold">{{ saldo()!.credito_disponible }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mb-3">
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        (click)="imprimirEstadoCuenta()"
+        [disabled]="imprimiendo()"
+      >
+        @if (imprimiendo()) {
+          <span class="spinner-border spinner-border-sm me-2"></span>
+        }
+        Imprimir estado de cuenta
+      </button>
+
+      <a
+        [routerLink]="['/pagos/nuevo']"
+        [queryParams]="{ cuenta_id: saldo()!.cuenta_id }"
+        class="btn btn-primary"
+      >
+        Registrar abono
+      </a>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        Estado de cuenta
+      </div>
+      <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Fecha</th>
+              <th>Concepto</th>
+              <th>Tipo</th>
+              <th>Referencia</th>
+              <th>Cliente</th>
+              <th>Se cargó</th>
+              <th>Se abonó</th>
+              <th>Saldo</th>
+              <th>Observaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (movimiento of movimientos()?.movimientos ?? []; track movimiento.id) {
+              <tr>
+                <td>{{ movimiento.fecha_movimiento }}</td>
+                <td>{{ movimiento.tipo_movimiento }}</td>
+                <td>{{ movimiento.naturaleza }}</td>
+                <td>{{ movimiento.referencia }}</td>
+                <td>{{ movimiento.cliente_nombre || '-' }}</td>
+                <td>{{ movimiento.cargo }}</td>
+                <td>{{ movimiento.abono }}</td>
+                <td>{{ movimiento.saldo_resultante }}</td>
+                <td>{{ movimiento.observaciones || '-' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="text-center text-muted py-3">
+                  No hay movimientos registrados
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <app-cuenta-credito-autorizados
+        [cuentaId]="saldo()!.cuenta_id">
+      </app-cuenta-credito-autorizados>
+    </div>
+  }
+</div>

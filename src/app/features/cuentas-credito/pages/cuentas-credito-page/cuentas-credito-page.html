@@ -1,0 +1,217 @@
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="mb-0">Cuentas de crédito</h3>
+      <small class="text-muted">Consulta de saldos y administración de cuentas</small>
+    </div>
+
+    <button class="btn btn-primary" (click)="irANueva()">
+      Nueva cuenta
+    </button>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label">Búsqueda</label>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="busqueda"
+            placeholder="Titular o texto"
+            (keyup.enter)="cargarSaldos()"
+          />
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Folio</label>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="folio"
+            placeholder="Folio"
+            (keyup.enter)="cargarSaldos()"
+          />
+        </div>
+
+        <div class="col-md-2">
+          <label class="form-label">Estatus</label>
+          <select class="form-select" [(ngModel)]="estatus">
+            <option value="">Todos</option>
+            <option value="ACTIVA">ACTIVA</option>
+            <option value="INACTIVA">INACTIVA</option>
+            <option value="SUSPENDIDA">SUSPENDIDA</option>
+            <option value="CANCELADA">CANCELADA</option>
+          </select>
+        </div>
+
+        <div class="col-md-2">
+          <div class="form-check mt-4">
+            <input
+              id="soloConSaldo"
+              type="checkbox"
+              class="form-check-input"
+              [(ngModel)]="soloConSaldo"
+            />
+            <label for="soloConSaldo" class="form-check-label">
+              Solo con saldo
+            </label>
+          </div>
+        </div>
+
+        <div class="col-md-1 d-grid">
+          <button class="btn btn-primary" (click)="cargarSaldos()">Buscar</button>
+        </div>
+
+        <div class="col-md-2 d-grid">
+          <button class="btn btn-outline-secondary" (click)="limpiarFiltros()">Limpiar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="text-center my-4">
+      <div class="spinner-border text-primary"></div>
+      <div class="mt-2">Cargando cuentas...</div>
+    </div>
+  } @else {
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 56px;"></th>
+              <th>Titular</th>
+              <th class="text-end">Límite</th>
+              <th class="text-end">Saldo</th>
+              <th class="text-end">Disponible</th>
+              <th>Estatus</th>
+              <th class="text-end">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cuenta of cuentas(); track cuenta.cuenta_id) {
+              <tr>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="toggleExpand(cuenta.cuenta_id)"
+                  >
+                    {{ expandedCuentaId === cuenta.cuenta_id ? '−' : '+' }}
+                  </button>
+                </td>
+
+                <td>
+                  <div class="fw-semibold">{{ cuenta.titular }}</div>
+                  <div class="text-muted small">
+                    {{ cuenta.folio }}
+                  </div>
+                </td>
+
+                <td class="text-end">
+                  {{ cuenta.limite_credito | currency:'MXN':'symbol':'1.2-2' }}
+                </td>
+
+                <td
+                  class="text-end"
+                  [ngClass]="{ 'text-warning': +cuenta.saldo_actual > 0 }"
+                >
+                  {{ cuenta.saldo_actual | currency:'MXN':'symbol':'1.2-2' }}
+                </td>
+
+                <td
+                  class="text-end"
+                  [ngClass]="{ 'text-primary': +cuenta.credito_disponible > 0 }"
+                >
+                  {{ cuenta.credito_disponible | currency:'MXN':'symbol':'1.2-2' }}
+                </td>
+
+                <td>
+                  <span
+                    class="badge"
+                    [ngClass]="{
+                      'bg-success': cuenta.estatus === 'ACTIVA',
+                      'bg-secondary': cuenta.estatus === 'INACTIVA',
+                      'bg-warning text-dark': cuenta.estatus === 'SUSPENDIDA',
+                      'bg-danger': cuenta.estatus === 'CANCELADA'
+                    }"
+                  >
+                    {{ cuenta.estatus }}
+                  </span>
+                </td>
+
+                <td class="text-end">
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-secondary" (click)="irADetalle(cuenta.cuenta_id)">
+                      Ver
+                    </button>
+                    <button class="btn btn-outline-primary" (click)="irAEditar(cuenta.cuenta_id)">
+                      Editar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              @if (expandedCuentaId === cuenta.cuenta_id) {
+                <tr class="table-light">
+                  <td></td>
+                  <td colspan="6">
+                    <div class="py-2">
+                      <div class="row g-3">
+                        <div class="col-md-3">
+                          <small class="text-muted d-block">Folio</small>
+                          <span>{{ cuenta.folio }}</span>
+                        </div>
+
+                        <div class="col-md-3">
+                          <small class="text-muted d-block">Cargos</small>
+                          <span class="text-danger">
+                            {{ cuenta.total_cargos | currency:'MXN':'symbol':'1.2-2' }}
+                          </span>
+                        </div>
+
+                        <div class="col-md-3">
+                          <small class="text-muted d-block">Abonos</small>
+                          <span class="text-success">
+                            {{ cuenta.total_abonos | currency:'MXN':'symbol':'1.2-2' }}
+                          </span>
+                        </div>
+
+                        <div class="col-md-3">
+                          <small class="text-muted d-block">Fecha último abono</small>
+                          <span>
+                            {{ cuenta.fecha_ultimo_abono ? (cuenta.fecha_ultimo_abono | date:'dd/MM/yyyy') : 'Sin abonos' }}
+                          </span>
+                        </div>
+
+                        <div class="col-12">
+                          <small class="text-muted d-block">Observaciones</small>
+                          <span>{{ cuenta.observaciones || 'Sin observaciones' }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td colspan="7" class="text-center text-muted py-3">
+                  No hay cuentas para mostrar
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,132 @@
+<div class="container mt-4">
+
+  <!-- HEADER -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="mb-0">Clientes</h3>
+      <small class="text-muted">
+        Consulta, búsqueda y administración de clientes
+      </small>
+    </div>
+
+    <a routerLink="/clientes/nuevo" class="btn btn-primary">
+      Nuevo cliente
+    </a>
+  </div>
+
+  <!-- BUSQUEDA -->
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-2">
+
+        <div class="col-md-6">
+          <input
+            type="text"
+            [(ngModel)]="busqueda"
+            class="form-control"
+            placeholder="Buscar por nombre o teléfono"
+            (keyup.enter)="buscarClientes()"
+          />
+        </div>
+
+        <div class="col-auto">
+          <button class="btn btn-primary" (click)="buscarClientes()">
+            Buscar
+          </button>
+        </div>
+
+        <div class="col-auto">
+          <button class="btn btn-outline-secondary" (click)="limpiarBusqueda()">
+            Limpiar
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  @if (error()) {
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+  }
+
+  <!-- LOADING -->
+  @if (cargando()) {
+    <div class="text-center my-4">
+      <div class="spinner-border text-primary"></div>
+      <div class="mt-2">Cargando clientes...</div>
+    </div>
+  }
+
+  <!-- TABLA -->
+  @if (!cargando()) {
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+
+          <thead class="table-light">
+            <tr>
+              <th>ID</th>
+              <th>Nombre</th>
+              <th>Teléfono</th>
+              <th>Ciudad</th>
+              <th>Estatus</th>
+              <th>Fecha</th>
+              <th class="text-end">Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (cliente of clientes(); track cliente.id) {
+              <tr>
+                <td>{{ cliente.id }}</td>
+
+                <td>
+                  {{ cliente.nombres }}
+                  {{ cliente.apellido_paterno }}
+                  {{ cliente.apellido_materno }}
+                </td>
+
+                <td>{{ cliente.telefono || '-' }}</td>
+                <td>{{ cliente.ciudad || '-' }}</td>
+
+                <td>
+                  <span
+                    class="badge"
+                    [ngClass]="{
+                      'bg-success': cliente.estatus === 'ACTIVO',
+                      'bg-danger': cliente.estatus === 'INACTIVO'
+                    }"
+                  >
+                    {{ cliente.estatus }}
+                  </span>
+                </td>
+
+                <td>{{ cliente.fecha_alta }}</td>
+
+                <td class="text-end">
+                  <button
+                    class="btn btn-sm btn-outline-primary"
+                    (click)="irAEditar(cliente.id)"
+                  >
+                    Editar
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="text-center text-muted py-3">
+                  No hay clientes para mostrar
+                </td>
+              </tr>
+            }
+          </tbody>
+
+        </table>
+      </div>
+    </div>
+  }
+
+</div>

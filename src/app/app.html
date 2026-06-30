@@ -1,0 +1,187 @@
+@if (isAuthenticated()) {
+  <div class="app-shell">
+    <!-- Navbar superior -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm app-navbar">
+      <div class="container-fluid">
+        <div class="d-flex align-items-center">
+          <button
+            type="button"
+            class="btn btn-outline-light me-3"
+            (click)="toggleSidebar()"
+          >
+            ☰
+          </button>
+
+          <div class="logo-area">
+            <img src="images/redpoint.png" alt="RedPoint" class="logo-img" />
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-3 text-white">
+          <div class="text-end">
+            <div class="small fw-semibold">{{ displayName() }}</div>
+            <div class="small opacity-75">
+              @if (isAdmin()) {
+                <span>Administrador</span>
+              } @else {
+                <span>Usuario</span>
+              }
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-outline-light btn-sm"
+            (click)="logout()"
+          >
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="app-body">
+      <!-- Sidebar -->
+      <aside
+        class="sidebar bg-light border-end"
+        [class.collapsed]="sidebarCollapsed"
+      >
+        <div class="sidebar-content">
+          <div class="sidebar-title">Menú principal</div>
+
+          <div class="menu-group">
+            <div class="menu-group-title">Catálogos</div>
+
+            @if (isAdmin()) {
+              <a
+                routerLink="/usuarios"
+                routerLinkActive="active-link"
+                [routerLinkActiveOptions]="{ exact: true }"
+                class="menu-link"
+              >
+                <span class="menu-icon">👤</span>
+                <span class="menu-text">Usuarios</span>
+              </a>
+
+              <a
+                routerLink="/cajas"
+                routerLinkActive="active-link"
+                [routerLinkActiveOptions]="{ exact: true }"
+                class="menu-link"
+              >
+                <span class="menu-icon">🧾</span>
+                <span class="menu-text">Cajas</span>
+              </a>
+            }
+
+            <a
+              routerLink="/clientes"
+              routerLinkActive="active-link"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="menu-link"
+            >
+              <span class="menu-icon">🧑‍🤝‍🧑</span>
+              <span class="menu-text">Clientes</span>
+            </a>
+
+            <a
+              routerLink="/cuentas-credito"
+              routerLinkActive="active-link"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="menu-link"
+            >
+              <span class="menu-icon">💳</span>
+              <span class="menu-text">Cuentas de crédito</span>
+            </a>
+          </div>
+
+          <div class="menu-group">
+            <div class="menu-group-title">Operación</div>
+
+            <a
+              routerLink="/aperturas-caja"
+              routerLinkActive="active-link"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="menu-link"
+            >
+              <span class="menu-icon">🏦</span>
+              <span class="menu-text">Control de caja</span>
+            </a>
+
+            <a
+              routerLink="/ventas"
+              routerLinkActive="active-link"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="menu-link"
+            >
+              <span class="menu-icon">🛒</span>
+              <span class="menu-text">Ventas</span>
+            </a>
+          </div>
+
+          <div class="menu-group">
+            <div class="menu-group-title">Accesos rápidos</div>
+
+            @if (isAdmin()) {
+              <a
+                routerLink="/usuarios/nuevo"
+                routerLinkActive="active-link"
+                class="menu-link sub-link"
+              >
+                <span class="menu-icon">➕</span>
+                <span class="menu-text">Nuevo usuario</span>
+              </a>
+
+              <a
+                routerLink="/cajas/nueva"
+                routerLinkActive="active-link"
+                class="menu-link sub-link"
+              >
+                <span class="menu-icon">➕</span>
+                <span class="menu-text">Nueva caja</span>
+              </a>
+            }
+
+            <a
+              routerLink="/clientes/nuevo"
+              routerLinkActive="active-link"
+              class="menu-link sub-link"
+            >
+              <span class="menu-icon">➕</span>
+              <span class="menu-text">Nuevo cliente</span>
+            </a>
+
+            @if (isAdmin()) {
+              <a
+                routerLink="/cuentas-credito/nueva"
+                routerLinkActive="active-link"
+                class="menu-link sub-link"
+              >
+                <span class="menu-icon">➕</span>
+                <span class="menu-text">Nueva cuenta</span>
+              </a>
+            }
+
+            <a
+              routerLink="/ventas/nueva"
+              routerLinkActive="active-link"
+              class="menu-link sub-link"
+            >
+              <span class="menu-icon">➕</span>
+              <span class="menu-text">Nueva venta</span>
+            </a>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Contenido -->
+      <main class="content-area">
+        <div class="content-wrapper">
+          <router-outlet></router-outlet>
+        </div>
+      </main>
+    </div>
+  </div>
+} @else {
+  <router-outlet></router-outlet>
+}

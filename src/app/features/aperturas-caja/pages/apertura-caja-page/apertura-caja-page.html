@@ -1,0 +1,331 @@
+<div class="container py-4">
+  <div class="mb-4">
+    <h1 class="h3 mb-1">Apertura de caja</h1>
+    <p class="text-muted mb-0">Administra la apertura, cierre y cortes de caja.</p>
+  </div>
+
+  @if (error()) {
+  <div class="alert alert-danger">
+    {{ error() }}
+  </div>
+  }
+
+  @if (mensaje()) {
+  <div class="alert alert-success">
+    {{ mensaje() }}
+  </div>
+  }
+
+  @if (cargandoCatalogos() || cargandoApertura()) {
+  <div class="alert alert-info">
+    Cargando información...
+  </div>
+  }
+
+  @if (!cargandoCatalogos() && !cargandoApertura()) {
+  @if (isAdmin() && aperturasActivas().length > 0) {
+  <div class="card shadow-sm mb-4">
+    <div class="card-header">
+      <strong>Aperturas activas</strong>
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        @for (apertura of aperturasActivas(); track apertura.id) {
+        <div class="col-md-6">
+          <button type="button" class="btn btn-outline-secondary w-100 text-start"
+            (click)="seleccionarApertura(apertura)">
+            <div><strong>Apertura #{{ apertura.id }}</strong></div>
+            <div>Caja: {{ obtenerNombreCaja(apertura.caja_id) }}</div>
+            <div>Estatus: {{ apertura.estatus }}</div>
+          </button>
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (!aperturaActiva()) {
+  <div class="card shadow-sm mb-4">
+    <div class="card-header">
+      <strong>Abrir caja</strong>
+    </div>
+    <div class="card-body">
+      <form [formGroup]="formAbrir" (ngSubmit)="abrirCaja()">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="caja_id" class="form-label">Caja *</label>
+            <select id="caja_id" class="form-select" formControlName="caja_id"
+              [class.is-invalid]="formAbrir.controls.caja_id.touched && formAbrir.controls.caja_id.invalid">
+              <option [ngValue]="null">Seleccione una caja</option>
+              @for (caja of cajas(); track caja.id) {
+              <option [ngValue]="caja.id">{{ caja.nombre }}</option>
+              }
+            </select>
+            @if (formAbrir.controls.caja_id.touched && formAbrir.controls.caja_id.invalid) {
+            <div class="invalid-feedback">
+              Debe seleccionar una caja.
+            </div>
+            }
+          </div>
+
+          <div class="col-md-6">
+            <label for="monto_inicial" class="form-label">Monto inicial *</label>
+            <input id="monto_inicial" type="number" step="0.01" class="form-control" formControlName="monto_inicial"
+              [class.is-invalid]="formAbrir.controls.monto_inicial.touched && formAbrir.controls.monto_inicial.invalid" />
+            @if (formAbrir.controls.monto_inicial.touched && formAbrir.controls.monto_inicial.invalid) {
+            <div class="invalid-feedback">
+              Capture un monto válido.
+            </div>
+            }
+          </div>
+
+          <div class="col-12">
+            <label for="observaciones_apertura" class="form-label">Observaciones de apertura</label>
+            <textarea id="observaciones_apertura" rows="3" class="form-control"
+              formControlName="observaciones_apertura"></textarea>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end mt-4">
+          <button type="submit" class="btn btn-primary" [disabled]="procesando()">
+            {{ procesando() ? 'Procesando...' : 'Abrir caja' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  }
+
+  @if (detalleApertura()) {
+  <div #detallePanel class="card shadow-sm mb-4">
+    <div class="card-header">
+      <strong>Resumen de apertura</strong>
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <small class="text-muted d-block">ID apertura</small>
+          <strong>{{ detalleApertura()!.id }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Caja</small>
+          <strong>{{ detalleApertura()!.caja_nombre }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Estatus</small>
+          <span
+            class="badge"
+            [class.text-bg-success]="detalleApertura()!.estatus !== 'CERRADA'"
+            [class.text-bg-secondary]="detalleApertura()!.estatus === 'CERRADA'"
+          >
+            {{ detalleApertura()!.estatus }}
+          </span>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Abrió</small>
+          <strong>{{ detalleApertura()!.usuario_apertura_nombre }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Fecha apertura</small>
+          <strong>{{ detalleApertura()!.fecha_apertura | date:'dd/MM/yyyy HH:mm' }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Monto inicial</small>
+          <strong>{{ formatearMoneda(detalleApertura()!.monto_inicial) }}</strong>
+        </div>
+
+        <div class="col-12">
+          <small class="text-muted d-block">Observaciones apertura</small>
+          <strong>{{ detalleApertura()!.observaciones_apertura || 'Sin observaciones' }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header">
+      <strong>Resumen del turno</strong>
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <small class="text-muted d-block">Ventas contado</small>
+          <strong>{{ formatearMoneda(detalleApertura()!.resumen.ventas_contado) }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Ventas crédito</small>
+          <strong>{{ formatearMoneda(detalleApertura()!.resumen.ventas_credito) }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Abonos efectivo</small>
+          <strong>{{ formatearMoneda(detalleApertura()!.resumen.abonos_efectivo) }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Otros ingresos</small>
+          <strong>{{ formatearMoneda(detalleApertura()!.resumen.otros_ingresos) }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Egresos</small>
+          <strong>{{ formatearMoneda(detalleApertura()!.resumen.egresos) }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Ajustes</small>
+          <strong>{{ formatearMoneda(detalleApertura()!.resumen.ajustes) }}</strong>
+        </div>
+
+        <div class="col-md-6">
+          <small class="text-muted d-block">Monto esperado en caja</small>
+          <strong class="text-primary">
+            {{ formatearMoneda(detalleApertura()!.resumen.monto_esperado_caja) }}
+          </strong>
+        </div>
+
+        @if (detalleApertura()!.fecha_cierre) {
+        <div class="col-md-6">
+          <small class="text-muted d-block">Cerró</small>
+          <strong>{{ detalleApertura()!.usuario_cierre_nombre || '—' }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Fecha cierre</small>
+          <strong>{{ detalleApertura()!.fecha_cierre | date:'dd/MM/yyyy HH:mm' }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Monto final declarado</small>
+          <strong>{{ formatearMoneda(detalleApertura()!.monto_final_declarado) }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Monto final calculado</small>
+          <strong>{{ formatearMoneda(detalleApertura()!.monto_final_calculado) }}</strong>
+        </div>
+
+        <div class="col-md-4">
+          <small class="text-muted d-block">Diferencia</small>
+          <strong>{{ formatearMoneda(detalleApertura()!.diferencia) }}</strong>
+        </div>
+
+        <div class="col-12">
+          <small class="text-muted d-block">Observaciones cierre</small>
+          <strong>{{ detalleApertura()!.observaciones_cierre || 'Sin observaciones' }}</strong>
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (detalleApertura()!.estatus !== 'CERRADA') {
+  <div class="card shadow-sm mb-4">
+    <div class="card-header">
+      <strong>Cerrar caja</strong>
+    </div>
+    <div class="card-body">
+      <form [formGroup]="formCerrar" (ngSubmit)="cerrarCaja()">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="monto_final_declarado" class="form-label">Monto final declarado *</label>
+            <input id="monto_final_declarado" type="number" step="0.01" class="form-control"
+              formControlName="monto_final_declarado"
+              [class.is-invalid]="formCerrar.controls.monto_final_declarado.touched && formCerrar.controls.monto_final_declarado.invalid" />
+            @if (formCerrar.controls.monto_final_declarado.touched && formCerrar.controls.monto_final_declarado.invalid)
+            {
+            <div class="invalid-feedback">
+              Capture un monto válido.
+            </div>
+            }
+          </div>
+
+          <div class="col-12">
+            <label for="observaciones_cierre" class="form-label">Observaciones de cierre</label>
+            <textarea id="observaciones_cierre" rows="3" class="form-control"
+              formControlName="observaciones_cierre"></textarea>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end mt-4">
+          <button type="submit" class="btn btn-danger" [disabled]="procesando()">
+            {{ procesando() ? 'Procesando...' : 'Cerrar caja' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  }
+  }
+
+  @if (isAdmin()) {
+  <div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <strong>Lista de cortes</strong>
+      @if (cargandoCortes()) {
+      <span class="small text-muted">Cargando...</span>
+      }
+    </div>
+    <div class="card-body p-0">
+      @if (cortes().length === 0) {
+      <div class="p-3 text-muted">
+        No hay cortes registrados.
+      </div>
+      } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>ID</th>
+              <th>Caja</th>
+              <th>Abrió</th>
+              <th>Fecha</th>
+              <th>Estatus</th>
+              <th>Contado</th>
+              <th>Crédito</th>
+              <th>Abonos</th>
+              <th>Esperado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (corte of cortes(); track corte.id) {
+            <tr>
+              <td>{{ corte.id }}</td>
+              <td>{{ corte.caja_nombre }}</td>
+              <td>{{ corte.usuario_apertura_nombre }}</td>
+              <td>{{ corte.fecha_apertura | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <span class="badge" [class.text-bg-success]="corte.estatus === 'ABIERTA'"
+                  [class.text-bg-secondary]="corte.estatus === 'CERRADA'"
+                  [class.text-bg-danger]="corte.estatus === 'CANCELADA'">
+                  {{ corte.estatus }}
+                </span>
+              </td>
+              <td>{{ formatearMoneda(corte.ventas_contado) }}</td>
+              <td>{{ formatearMoneda(corte.ventas_credito) }}</td>
+              <td>{{ formatearMoneda(corte.abonos_efectivo) }}</td>
+              <td>{{ formatearMoneda(corte.monto_esperado_caja) }}</td>
+              <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="verDetalleCorte(corte)">
+                  Ver detalle
+                </button>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      }
+    </div>
+  </div>
+  }
+  }
+</div>

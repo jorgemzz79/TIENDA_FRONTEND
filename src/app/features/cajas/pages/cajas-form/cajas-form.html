@@ -1,0 +1,78 @@
+<div class="container mt-4">
+  <div class="mb-3">
+    <a routerLink="/cajas" class="btn btn-link ps-0 text-decoration-none">
+      ← Regresar
+    </a>
+    <h3 class="mb-0">
+      {{ esEdicion() ? 'Editar caja' : 'Nueva caja' }}
+    </h3>
+    <small class="text-muted">
+      {{ esEdicion() ? 'Actualiza la información de la caja.' : 'Captura los datos de la nueva caja.' }}
+    </small>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="text-center my-4">
+      <div class="spinner-border text-primary"></div>
+      <div class="mt-2">Cargando información...</div>
+    </div>
+  } @else {
+    <div class="card">
+      <div class="card-body">
+        <form [formGroup]="form" (ngSubmit)="guardar()">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="nombre" class="form-label">Nombre *</label>
+              <input
+                id="nombre"
+                type="text"
+                class="form-control"
+                formControlName="nombre"
+              />
+              @if (nombre.invalid && nombre.touched) {
+                <div class="text-danger small mt-1">
+                  El nombre es obligatorio.
+                </div>
+              }
+            </div>
+
+            <div class="col-12">
+              <label for="descripcion" class="form-label">Descripción</label>
+              <textarea
+                id="descripcion"
+                rows="4"
+                class="form-control"
+                formControlName="descripcion"
+              ></textarea>
+              @if (descripcion.invalid && descripcion.touched) {
+                <div class="text-danger small mt-1">
+                  La descripción es inválida.
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a routerLink="/cajas" class="btn btn-outline-secondary">
+              Cancelar
+            </a>
+
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="guardando()"
+            >
+              {{ guardando() ? 'Guardando...' : (esEdicion() ? 'Actualizar caja' : 'Crear caja') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

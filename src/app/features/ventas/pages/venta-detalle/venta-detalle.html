@@ -1,0 +1,165 @@
+<div class="container mt-4">
+  <div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <a routerLink="/ventas" class="btn btn-link ps-0 text-decoration-none">
+      ← Regresar
+    </a>
+
+    @if (venta()) {
+      <button
+        type="button"
+        class="btn btn-success"
+        (click)="imprimirTicket()"
+        [disabled]="imprimiendo()"
+      >
+        {{ imprimiendo() ? 'Imprimiendo...' : 'Imprimir ticket' }}
+      </button>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+  }
+
+  @if (errorImpresion()) {
+    <div class="alert alert-danger">
+      {{ errorImpresion() }}
+    </div>
+  }
+
+  @if (exitoImpresion()) {
+    <div class="alert alert-success">
+      {{ exitoImpresion() }}
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="text-center my-4">
+      <div class="spinner-border text-primary"></div>
+      <div class="mt-2">Cargando venta...</div>
+    </div>
+  } @else if (venta()) {
+    <div class="ticket-page">
+      <div class="ticket card shadow-sm border-0">
+
+        <div class="ticket-header text-center">
+          <h2 class="ticket-title mb-1">Ticket</h2>
+          <div class="ticket-subtitle">Comprobante de venta</div>
+        </div>
+
+        <div class="ticket-section">
+          <div class="ticket-row">
+            <div class="ticket-col">
+              <div class="ticket-label">Folio</div>
+              <div class="ticket-value fw-bold">{{ venta()!.folio }}</div>
+            </div>
+
+            <div class="ticket-col text-md-end">
+              <div class="ticket-label">Fecha</div>
+              <div class="ticket-value">{{ venta()!.fecha_venta }}</div>
+            </div>
+          </div>
+
+          <div class="ticket-row">
+            <div class="ticket-col">
+              <div class="ticket-label">Cliente</div>
+              <div class="ticket-value">
+                {{ venta()!.cliente_nombre || 'Venta sin cliente' }}
+              </div>
+            </div>
+
+            <div class="ticket-col text-md-end">
+              <div class="ticket-label">Atendió</div>
+              <div class="ticket-value">
+                {{ venta()!.usuario_nombre || 'Usuario' }}
+              </div>
+            </div>
+          </div>
+
+          <div class="ticket-row">
+            <div class="ticket-col">
+              <div class="ticket-label">Tipo de pago</div>
+              <div class="ticket-value">
+                {{ venta()!.tipo_pago }}
+                @if (venta()!.tipo_pago === 'CREDITO') {
+                  <span class="badge bg-warning text-dark ms-2">Venta a crédito</span>
+                }
+              </div>
+            </div>
+
+            <div class="ticket-col text-md-end">
+              <div class="ticket-label">Estatus</div>
+              <div class="ticket-value">
+                <span
+                  class="badge"
+                  [ngClass]="{
+                    'bg-success': venta()!.estatus === 'PAGADA',
+                    'bg-danger': venta()!.estatus === 'CANCELADA',
+                    'bg-secondary': venta()!.estatus !== 'PAGADA' && venta()!.estatus !== 'CANCELADA'
+                  }"
+                >
+                  {{ venta()!.estatus }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ticket-section">
+          <div class="section-title">Resumen de la venta</div>
+
+          <div class="summary-line">
+            <span>Subtotal</span>
+            <span>{{ venta()!.subtotal }}</span>
+          </div>
+
+          <div class="summary-line">
+            <span>Descuento</span>
+            <span>{{ venta()!.descuento }}</span>
+          </div>
+
+          <div class="summary-line total-line">
+            <span>Total</span>
+            <span>{{ venta()!.total }}</span>
+          </div>
+
+          <div class="summary-line">
+            <span>Efectivo recibido</span>
+            <span>{{ venta()!.efectivo_recibido }}</span>
+          </div>
+
+          <div class="summary-line">
+            <span>Cambio</span>
+            <span>{{ venta()!.cambio }}</span>
+          </div>
+        </div>
+
+        <div class="ticket-section">
+          <div class="section-title">Información adicional</div>
+
+          <div class="note-block mb-3">
+            <div class="ticket-label">Observaciones</div>
+            <div class="ticket-value note-text">
+              {{ venta()!.observaciones || 'Sin observaciones' }}
+            </div>
+          </div>
+
+          <div class="note-block">
+            <div class="ticket-label">Notas</div>
+            <div class="ticket-value note-text">
+              {{ venta()!.notas || 'Sin notas' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="ticket-footer">
+          <div class="small text-muted text-center">
+            Gracias por su compra
+          </div>
+        </div>
+
+      </div>
+    </div>
+  }
+</div>

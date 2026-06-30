@@ -1,0 +1,100 @@
+<div class="container mt-4">
+  <div class="mb-3">
+    <a routerLink="/cuentas-credito" class="btn btn-link ps-0 text-decoration-none">
+      ← Regresar
+    </a>
+    <h3 class="mb-0">
+      {{ esEdicion() ? 'Editar cuenta de crédito' : 'Nueva cuenta de crédito' }}
+    </h3>
+    <small class="text-muted">
+      {{ esEdicion() ? 'Actualiza la cuenta.' : 'Captura los datos de la nueva cuenta.' }}
+    </small>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger">{{ error() }}</div>
+  }
+
+  @if (cargando()) {
+    <div class="text-center my-4">
+      <div class="spinner-border text-primary"></div>
+      <div class="mt-2">Cargando información...</div>
+    </div>
+  } @else {
+    <div class="card">
+      <div class="card-body">
+        <form [formGroup]="form" (ngSubmit)="guardar()">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Titular *</label>
+              <select class="form-select" formControlName="titular_cliente_id">
+                <option [ngValue]="null">Seleccione...</option>
+                @for (cliente of clientes(); track cliente.id) {
+                  <option [ngValue]="cliente.id">
+                    {{ cliente.nombres }} {{ cliente.apellido_paterno }} {{ cliente.apellido_materno }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            @if (esEdicion()) {
+              <div class="col-md-3">
+                <label class="form-label">Folio</label>
+                <input type="text" class="form-control" [value]="cuenta()?.folio || ''" readonly />
+              </div>
+
+              <div class="col-md-3">
+                <label class="form-label">Usuario autorizó</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  [value]="cuenta()?.usuario_autoriza_id || ''"
+                  readonly
+                />
+              </div>
+            }
+
+            <div class="col-md-4">
+              <label class="form-label">Límite crédito *</label>
+              <input type="number" class="form-control" formControlName="limite_credito" />
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Plazo días *</label>
+              <input type="number" class="form-control" formControlName="plazo_dias" />
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Fecha último abono</label>
+              <input type="date" class="form-control" formControlName="fecha_ultimo_abono" />
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Estatus *</label>
+              <select class="form-select" formControlName="estatus">
+                <option value="ACTIVA">ACTIVA</option>
+                <option value="SUSPENDIDA">SUSPENDIDA</option>
+                <option value="CERRADA">CERRADA</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">Observaciones</label>
+              <textarea rows="4" class="form-control" formControlName="observaciones"></textarea>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a routerLink="/cuentas-credito" class="btn btn-outline-secondary">
+              Cancelar
+            </a>
+
+            <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+              {{ guardando() ? 'Guardando...' : (esEdicion() ? 'Actualizar cuenta' : 'Crear cuenta') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>
