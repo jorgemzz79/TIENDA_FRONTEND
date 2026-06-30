@@ -1,186 +1,263 @@
 @if (isAuthenticated()) {
   <div class="app-shell">
-    <!-- Navbar superior -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm app-navbar">
       <div class="container-fluid">
-        <div class="d-flex align-items-center">
-          <button
-            type="button"
-            class="btn btn-outline-light me-3"
-            (click)="toggleSidebar()"
-          >
-            ☰
-          </button>
+        <a
+          class="navbar-brand d-flex align-items-center gap-2 me-lg-4"
+          routerLink="/aperturas-caja"
+          (click)="closeNavigation()"
+        >
+          <img src="images/redpoint.png" alt="RedPoint" class="app-logo" />
+          <span class="brand-text">TIENDA</span>
+        </a>
 
-          <div class="logo-area">
-            <img src="images/redpoint.png" alt="RedPoint" class="logo-img" />
-          </div>
-        </div>
+        <button
+          type="button"
+          class="navbar-toggler"
+          aria-label="Alternar navegacion"
+          [attr.aria-expanded]="navbarOpen"
+          (click)="toggleNavbar()"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
 
-        <div class="d-flex align-items-center gap-3 text-white">
-          <div class="text-end">
-            <div class="small fw-semibold">{{ displayName() }}</div>
-            <div class="small opacity-75">
-              @if (isAdmin()) {
-                <span>Administrador</span>
-              } @else {
-                <span>Usuario</span>
-              }
-            </div>
-          </div>
+        <div class="collapse navbar-collapse" [class.show]="navbarOpen">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item dropdown" [class.show]="activeDropdown === 'operacion'">
+              <button
+                type="button"
+                class="nav-link dropdown-toggle btn btn-link"
+                [class.show]="activeDropdown === 'operacion'"
+                [attr.aria-expanded]="activeDropdown === 'operacion'"
+                (click)="toggleDropdown('operacion')"
+              >
+                Operacion
+              </button>
+              <ul class="dropdown-menu" [class.show]="activeDropdown === 'operacion'">
+                <li>
+                  <a
+                    class="dropdown-item"
+                    routerLink="/ventas"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    (click)="closeNavigation()"
+                  >
+                    Punto de Venta
+                  </a>
+                </li>
+                <li>
+                  <a
+                    class="dropdown-item"
+                    routerLink="/aperturas-caja"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    (click)="closeNavigation()"
+                  >
+                    Caja
+                  </a>
+                </li>
+                @if (isAdmin()) {
+                  <li>
+                    <a
+                      class="dropdown-item"
+                      routerLink="/inventario"
+                      routerLinkActive="active"
+                      [routerLinkActiveOptions]="{ exact: true }"
+                      (click)="closeNavigation()"
+                    >
+                      Inventario
+                    </a>
+                  </li>
+                }
+                <li><span class="dropdown-item disabled">Compras</span></li>
+                <li>
+                  <a
+                    class="dropdown-item"
+                    routerLink="/ventas/historial"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    (click)="closeNavigation()"
+                  >
+                    Historial de ventas
+                  </a>
+                </li>
+              </ul>
+            </li>
 
-          <button
-            type="button"
-            class="btn btn-outline-light btn-sm"
-            (click)="logout()"
-          >
-            Cerrar sesión
-          </button>
+            <li class="nav-item dropdown" [class.show]="activeDropdown === 'credito'">
+              <button
+                type="button"
+                class="nav-link dropdown-toggle btn btn-link"
+                [class.show]="activeDropdown === 'credito'"
+                [attr.aria-expanded]="activeDropdown === 'credito'"
+                (click)="toggleDropdown('credito')"
+              >
+                Crédito
+              </button>
+              <ul class="dropdown-menu" [class.show]="activeDropdown === 'credito'">
+                <li>
+                  <a
+                    class="dropdown-item"
+                    routerLink="/cuentas-credito"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    (click)="closeNavigation()"
+                  >
+                    Cuentas de crédito
+                  </a>
+                </li>
+                <li>
+                  <a
+                    class="dropdown-item"
+                    routerLink="/pagos"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    (click)="closeNavigation()"
+                  >
+                    Cobranza
+                  </a>
+                </li>
+              </ul>
+            </li>
+
+            <li class="nav-item dropdown" [class.show]="activeDropdown === 'catalogos'">
+              <button
+                type="button"
+                class="nav-link dropdown-toggle btn btn-link"
+                [class.show]="activeDropdown === 'catalogos'"
+                [attr.aria-expanded]="activeDropdown === 'catalogos'"
+                (click)="toggleDropdown('catalogos')"
+              >
+                Catalogos
+              </button>
+              <ul class="dropdown-menu" [class.show]="activeDropdown === 'catalogos'">
+                <li>
+                  <a
+                    class="dropdown-item"
+                    routerLink="/productos"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    (click)="closeNavigation()"
+                  >
+                    Productos
+                  </a>
+                </li>
+                <li>
+                  <a
+                    class="dropdown-item"
+                    routerLink="/clientes"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    (click)="closeNavigation()"
+                  >
+                    Clientes
+                  </a>
+                </li>
+                <li><span class="dropdown-item disabled">Proveedores</span></li>
+                <li>
+                  <a
+                    class="dropdown-item"
+                    routerLink="/categorias"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    (click)="closeNavigation()"
+                  >
+                    Categorias
+                  </a>
+                </li>
+                <li>
+                  <a
+                    class="dropdown-item"
+                    routerLink="/marcas"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    (click)="closeNavigation()"
+                  >
+                    Marcas
+                  </a>
+                </li>
+                <li>
+                  <a
+                    class="dropdown-item"
+                    routerLink="/unidades-medida"
+                    routerLinkActive="active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    (click)="closeNavigation()"
+                  >
+                    Unidades de medida
+                  </a>
+                </li>
+              </ul>
+            </li>
+
+            @if (isAdmin()) {
+              <li class="nav-item dropdown" [class.show]="activeDropdown === 'administracion'">
+                <button
+                  type="button"
+                  class="nav-link dropdown-toggle btn btn-link"
+                  [class.show]="activeDropdown === 'administracion'"
+                  [attr.aria-expanded]="activeDropdown === 'administracion'"
+                  (click)="toggleDropdown('administracion')"
+                >
+                  Administracion
+                </button>
+                <ul class="dropdown-menu" [class.show]="activeDropdown === 'administracion'">
+                  <li>
+                    <a
+                      class="dropdown-item"
+                      routerLink="/usuarios"
+                      routerLinkActive="active"
+                      [routerLinkActiveOptions]="{ exact: true }"
+                      (click)="closeNavigation()"
+                    >
+                      Usuarios
+                    </a>
+                  </li>
+                  <li><span class="dropdown-item disabled">Roles</span></li>
+                  <li><span class="dropdown-item disabled">Reportes</span></li>
+                  <li><span class="dropdown-item disabled">Configuracion</span></li>
+                </ul>
+              </li>
+            }
+          </ul>
+
+          <ul class="navbar-nav ms-lg-auto">
+            <li class="nav-item dropdown user-menu" [class.show]="activeDropdown === 'usuario'">
+              <button
+                type="button"
+                class="nav-link dropdown-toggle btn btn-link user-toggle"
+                [class.show]="activeDropdown === 'usuario'"
+                [attr.aria-expanded]="activeDropdown === 'usuario'"
+                (click)="toggleDropdown('usuario')"
+              >
+                <span class="user-name">{{ displayName() }}</span>
+                <span class="user-role">
+                  @if (isAdmin()) {
+                    Administrador
+                  } @else {
+                    Usuario
+                  }
+                </span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-lg-end" [class.show]="activeDropdown === 'usuario'">
+                <li><span class="dropdown-item disabled">Mi sesion</span></li>
+                <li><span class="dropdown-item disabled">Cambiar contrasena</span></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                  <button type="button" class="dropdown-item" (click)="logout()">
+                    Cerrar sesion
+                  </button>
+                </li>
+              </ul>
+            </li>
+          </ul>
         </div>
       </div>
     </nav>
 
-    <div class="app-body">
-      <!-- Sidebar -->
-      <aside
-        class="sidebar bg-light border-end"
-        [class.collapsed]="sidebarCollapsed"
-      >
-        <div class="sidebar-content">
-          <div class="sidebar-title">Menú principal</div>
-
-          <div class="menu-group">
-            <div class="menu-group-title">Catálogos</div>
-
-            @if (isAdmin()) {
-              <a
-                routerLink="/usuarios"
-                routerLinkActive="active-link"
-                [routerLinkActiveOptions]="{ exact: true }"
-                class="menu-link"
-              >
-                <span class="menu-icon">👤</span>
-                <span class="menu-text">Usuarios</span>
-              </a>
-
-              <a
-                routerLink="/cajas"
-                routerLinkActive="active-link"
-                [routerLinkActiveOptions]="{ exact: true }"
-                class="menu-link"
-              >
-                <span class="menu-icon">🧾</span>
-                <span class="menu-text">Cajas</span>
-              </a>
-            }
-
-            <a
-              routerLink="/clientes"
-              routerLinkActive="active-link"
-              [routerLinkActiveOptions]="{ exact: true }"
-              class="menu-link"
-            >
-              <span class="menu-icon">🧑‍🤝‍🧑</span>
-              <span class="menu-text">Clientes</span>
-            </a>
-
-            <a
-              routerLink="/cuentas-credito"
-              routerLinkActive="active-link"
-              [routerLinkActiveOptions]="{ exact: true }"
-              class="menu-link"
-            >
-              <span class="menu-icon">💳</span>
-              <span class="menu-text">Cuentas de crédito</span>
-            </a>
-          </div>
-
-          <div class="menu-group">
-            <div class="menu-group-title">Operación</div>
-
-            <a
-              routerLink="/aperturas-caja"
-              routerLinkActive="active-link"
-              [routerLinkActiveOptions]="{ exact: true }"
-              class="menu-link"
-            >
-              <span class="menu-icon">🏦</span>
-              <span class="menu-text">Control de caja</span>
-            </a>
-
-            <a
-              routerLink="/ventas"
-              routerLinkActive="active-link"
-              [routerLinkActiveOptions]="{ exact: true }"
-              class="menu-link"
-            >
-              <span class="menu-icon">🛒</span>
-              <span class="menu-text">Ventas</span>
-            </a>
-          </div>
-
-          <div class="menu-group">
-            <div class="menu-group-title">Accesos rápidos</div>
-
-            @if (isAdmin()) {
-              <a
-                routerLink="/usuarios/nuevo"
-                routerLinkActive="active-link"
-                class="menu-link sub-link"
-              >
-                <span class="menu-icon">➕</span>
-                <span class="menu-text">Nuevo usuario</span>
-              </a>
-
-              <a
-                routerLink="/cajas/nueva"
-                routerLinkActive="active-link"
-                class="menu-link sub-link"
-              >
-                <span class="menu-icon">➕</span>
-                <span class="menu-text">Nueva caja</span>
-              </a>
-            }
-
-            <a
-              routerLink="/clientes/nuevo"
-              routerLinkActive="active-link"
-              class="menu-link sub-link"
-            >
-              <span class="menu-icon">➕</span>
-              <span class="menu-text">Nuevo cliente</span>
-            </a>
-
-            @if (isAdmin()) {
-              <a
-                routerLink="/cuentas-credito/nueva"
-                routerLinkActive="active-link"
-                class="menu-link sub-link"
-              >
-                <span class="menu-icon">➕</span>
-                <span class="menu-text">Nueva cuenta</span>
-              </a>
-            }
-
-            <a
-              routerLink="/ventas/nueva"
-              routerLinkActive="active-link"
-              class="menu-link sub-link"
-            >
-              <span class="menu-icon">➕</span>
-              <span class="menu-text">Nueva venta</span>
-            </a>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Contenido -->
-      <main class="content-area">
-        <div class="content-wrapper">
-          <router-outlet></router-outlet>
-        </div>
-      </main>
-    </div>
+    <main class="content-area">
+      <router-outlet></router-outlet>
+    </main>
   </div>
 } @else {
   <router-outlet></router-outlet>

@@ -14,7 +14,8 @@ export class AppComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  sidebarCollapsed = false;
+  navbarOpen = false;
+  activeDropdown: 'operacion' | 'credito' | 'catalogos' | 'administracion' | 'usuario' | null = null;
 
   readonly currentUser = this.authService.currentUser;
   readonly isAuthenticated = this.authService.isAuthenticated;
@@ -48,32 +49,46 @@ export class AppComponent implements OnInit {
     });
   }
 
-  toggleSidebar(): void {
-    this.sidebarCollapsed = !this.sidebarCollapsed;
+  toggleNavbar(): void {
+    this.navbarOpen = !this.navbarOpen;
+
+    if (!this.navbarOpen) {
+      this.activeDropdown = null;
+    }
+  }
+
+  toggleDropdown(dropdown: 'operacion' | 'credito' | 'catalogos' | 'administracion' | 'usuario'): void {
+    this.activeDropdown = this.activeDropdown === dropdown ? null : dropdown;
+  }
+
+  closeNavigation(): void {
+    this.navbarOpen = false;
+    this.activeDropdown = null;
   }
 
   logout(): void {
+    this.closeNavigation();
     this.authService.logout();
     this.router.navigate(['/login']);
   }
 
   private redirectIfNeeded(): void {
-  const currentUrl = this.router.url;
+    const currentUrl = this.router.url;
 
-  if (!this.authService.getToken()) {
-    if (currentUrl !== '/login') {
-      this.router.navigate(['/login']);
-    }
-    return;
-  }
-
-  if (currentUrl === '/' || currentUrl === '/login') {
-    if (this.isAdmin()) {
-      this.router.navigate(['/usuarios']);
+    if (!this.authService.getToken()) {
+      if (currentUrl !== '/login') {
+        this.router.navigate(['/login']);
+      }
       return;
     }
 
-    this.router.navigate(['/aperturas-caja']);
+    if (currentUrl === '/' || currentUrl === '/login') {
+      if (this.isAdmin()) {
+        this.router.navigate(['/usuarios']);
+        return;
+      }
+
+      this.router.navigate(['/aperturas-caja']);
+    }
   }
-}
 }

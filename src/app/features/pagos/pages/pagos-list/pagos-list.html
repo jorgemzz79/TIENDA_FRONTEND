@@ -1,4 +1,278 @@
 <div class="container mt-4">
-  <h3 class="mb-0">Pagos</h3>
-  <small class="text-muted">Pendiente de implementar</small>
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="mb-0">Cobranza</h3>
+      <small class="text-muted">Registro de abonos a cuentas de crédito.</small>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+  }
+
+  @if (exito()) {
+    <div class="alert alert-success">
+      {{ exito() }}
+    </div>
+  }
+
+  <div class="card mb-3">
+    <div class="card-body" [formGroup]="form">
+      <label for="busqueda-cuenta" class="form-label">Buscar cuenta</label>
+      <input
+        id="busqueda-cuenta"
+        type="search"
+        class="form-control"
+        formControlName="busqueda"
+        placeholder="Buscar por folio, titular o cliente"
+      />
+      <small class="text-muted">Capture al menos 2 caracteres para buscar.</small>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Resultados</h5>
+        @if (buscando()) {
+          <span class="spinner-border spinner-border-sm text-primary"></span>
+        }
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Folio</th>
+              <th>Titular</th>
+              <th>Saldo actual</th>
+              <th>Crédito disponible</th>
+              <th>Estatus</th>
+              <th class="text-end">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cuenta of resultados(); track cuenta.cuenta_id) {
+              <tr>
+                <td>{{ cuenta.folio }}</td>
+                <td>{{ cuenta.titular }}</td>
+                <td>{{ +cuenta.saldo_actual | currency:'MXN':'symbol':'1.2-2' }}</td>
+                <td>{{ +cuenta.credito_disponible | currency:'MXN':'symbol':'1.2-2' }}</td>
+                <td>
+                  <span class="badge" [ngClass]="obtenerClaseEstatus(cuenta.estatus)">
+                    {{ formatearEstatus(cuenta.estatus) }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary"
+                    (click)="seleccionarCuenta(cuenta)"
+                  >
+                    Seleccionar
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="text-center text-muted py-3">
+                  No hay cuentas para mostrar.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  @if (cuentaSeleccionada()) {
+    <div class="row g-3">
+      <div class="col-lg-5">
+        <div class="card mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <h5 class="mb-0">Cuenta seleccionada</h5>
+              @if (cargandoSaldo()) {
+                <span class="spinner-border spinner-border-sm text-primary"></span>
+              }
+            </div>
+
+            <dl class="row mb-0">
+              <dt class="col-sm-5">Titular</dt>
+              <dd class="col-sm-7">{{ cuentaSeleccionada()!.titular }}</dd>
+
+              <dt class="col-sm-5">Folio</dt>
+              <dd class="col-sm-7">{{ cuentaSeleccionada()!.folio }}</dd>
+
+              <dt class="col-sm-5">Límite de crédito</dt>
+              <dd class="col-sm-7">
+                {{ +cuentaSeleccionada()!.limite_credito | currency:'MXN':'symbol':'1.2-2' }}
+              </dd>
+
+              <dt class="col-sm-5">Saldo actual</dt>
+              <dd class="col-sm-7 fw-semibold text-danger">
+                {{ saldoActual() | currency:'MXN':'symbol':'1.2-2' }}
+              </dd>
+
+              <dt class="col-sm-5">Crédito disponible</dt>
+              <dd class="col-sm-7 fw-semibold text-success">
+                {{ +cuentaSeleccionada()!.credito_disponible | currency:'MXN':'symbol':'1.2-2' }}
+              </dd>
+
+              <dt class="col-sm-5">Estatus</dt>
+              <dd class="col-sm-7">
+                <span
+                  class="badge"
+                  [ngClass]="obtenerClaseEstatus(cuentaSeleccionada()!.estatus)"
+                >
+                  {{ formatearEstatus(cuentaSeleccionada()!.estatus) }}
+                </span>
+              </dd>
+            </dl>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <h5 class="mb-3">Cálculo del abono</h5>
+            <div class="d-flex justify-content-between mb-2">
+              <span>Saldo actual</span>
+              <strong>{{ saldoActual() | currency:'MXN':'symbol':'1.2-2' }}</strong>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+              <span>Monto abonado</span>
+              <strong>{{ montoAbonado() | currency:'MXN':'symbol':'1.2-2' }}</strong>
+            </div>
+            <div class="d-flex justify-content-between border-top pt-2">
+              <span>Saldo después del abono</span>
+              <strong>{{ saldoDespuesAbono() | currency:'MXN':'symbol':'1.2-2' }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="card mb-3">
+          <div class="card-body">
+            <h5 class="mb-3">Registrar abono</h5>
+
+            <form [formGroup]="form" (ngSubmit)="guardar()">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="metodo-pago" class="form-label">Método de pago *</label>
+                  <select
+                    id="metodo-pago"
+                    class="form-select"
+                    formControlName="metodo_pago_id"
+                    [disabled]="cargandoMetodosPago()"
+                  >
+                    <option [ngValue]="null">Seleccione...</option>
+                    @for (metodo of metodosPago(); track metodo.id) {
+                      <option [ngValue]="metodo.id">
+                        {{ metodo.nombre }}
+                      </option>
+                    }
+                  </select>
+
+                  @if (metodoPagoId.invalid && metodoPagoId.touched) {
+                    <div class="text-danger small mt-1">
+                      Debe seleccionar un método de pago.
+                    </div>
+                  }
+                </div>
+
+                <div class="col-md-6">
+                  <label for="monto-abono" class="form-label">Monto *</label>
+                  <input
+                    id="monto-abono"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    class="form-control"
+                    formControlName="monto"
+                    placeholder="0.00"
+                  />
+
+                  @if (monto.invalid && monto.touched) {
+                    <div class="text-danger small mt-1">
+                      Capture un monto mayor a cero.
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <div class="mt-3">
+                <label for="observaciones" class="form-label">Observaciones</label>
+                <textarea
+                  id="observaciones"
+                  class="form-control"
+                  rows="3"
+                  formControlName="observaciones"
+                  placeholder="Observaciones del abono"
+                ></textarea>
+              </div>
+
+              <div class="d-flex justify-content-end mt-4">
+                <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+                  @if (guardando()) {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                  }
+                  Registrar abono
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="mb-0">Últimos movimientos</h5>
+              @if (cargandoMovimientos()) {
+                <span class="spinner-border spinner-border-sm text-primary"></span>
+              }
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Cargo</th>
+                    <th>Abono</th>
+                    <th>Saldo resultante</th>
+                    <th>Referencia</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (movimiento of movimientos()?.movimientos ?? []; track movimiento.id) {
+                    <tr>
+                      <td>{{ movimiento.fecha_movimiento | formatoFecha }}</td>
+                      <td>{{ movimiento.tipo_movimiento }}</td>
+                      <td>{{ +movimiento.cargo | currency:'MXN':'symbol':'1.2-2' }}</td>
+                      <td>{{ +movimiento.abono | currency:'MXN':'symbol':'1.2-2' }}</td>
+                      <td>
+                        {{ +movimiento.saldo_resultante | currency:'MXN':'symbol':'1.2-2' }}
+                      </td>
+                      <td>{{ movimiento.referencia || '-' }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6" class="text-center text-muted py-3">
+                        No hay movimientos registrados.
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
 </div>

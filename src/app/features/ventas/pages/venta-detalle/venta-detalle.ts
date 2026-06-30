@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
+import { FormatoFechaPipe } from '../../../../core/pipes/formato-fecha.pipe';
+import { FormatoFechaService } from '../../../../core/services/formato-fecha.service';
 import { Venta } from '../../models/venta.model';
 import { VentasService } from '../../services/ventas.service';
 
@@ -14,7 +16,7 @@ import {
 @Component({
   selector: 'app-venta-detalle',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, FormatoFechaPipe],
   templateUrl: './venta-detalle.html',
   styleUrl: './venta-detalle.scss'
 })
@@ -22,6 +24,7 @@ export class VentaDetalleComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly ventasService = inject(VentasService);
   private readonly printService = inject(PrintService);
+  private readonly formatoFechaService = inject(FormatoFechaService);
 
   readonly venta = signal<Venta | null>(null);
   readonly cargando = signal(false);
@@ -96,7 +99,7 @@ export class VentaDetalleComponent implements OnInit {
     return {
       impresora: this.impresora,
       folio: venta.folio,
-      fecha: venta.fecha_venta,
+      fecha: this.formatoFechaService.formatear(venta.fecha_venta),
       caja: String(venta.apertura_caja_id ?? ''),
       vendedor: venta.usuario_nombre || 'Usuario',
       cliente: venta.cliente_nombre || 'PUBLICO GENERAL',
@@ -115,4 +118,5 @@ export class VentaDetalleComponent implements OnInit {
       qr: `https://www.facebook.com/SixtyFashion/?locale=es_LA`
     };
   }
+
 }

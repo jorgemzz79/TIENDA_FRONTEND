@@ -4,10 +4,11 @@ import { Router } from '@angular/router';
 
 import { Usuario } from '../../models/usuario.model';
 import { UsuariosService } from '../../services/usuarios.service';
+import { FormatoFechaPipe } from '../../../../core/pipes/formato-fecha.pipe';
 
 @Component({
   selector: 'app-usuarios-list',
-  imports: [CommonModule],
+  imports: [CommonModule, FormatoFechaPipe],
   templateUrl: './usuarios-list.html',
   styleUrl: './usuarios-list.scss'
 })

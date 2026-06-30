@@ -127,7 +127,7 @@
           <tbody>
             @for (movimiento of movimientos()?.movimientos ?? []; track movimiento.id) {
               <tr>
-                <td>{{ movimiento.fecha_movimiento }}</td>
+                <td>{{ movimiento.fecha_movimiento | formatoFecha }}</td>
                 <td>{{ movimiento.tipo_movimiento }}</td>
                 <td>{{ movimiento.naturaleza }}</td>
                 <td>{{ movimiento.referencia }}</td>

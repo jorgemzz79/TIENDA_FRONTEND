@@ -1,0 +1,94 @@
+<div class="container mt-4">
+  <div class="mb-3">
+    <a routerLink="/unidades-medida" class="btn btn-link ps-0 text-decoration-none">
+      Regresar
+    </a>
+    <h3 class="mb-0">
+      {{ esEdicion() ? 'Editar unidad de medida' : 'Nueva unidad de medida' }}
+    </h3>
+    <small class="text-muted">
+      {{
+        esEdicion()
+          ? 'Actualiza la informacion de la unidad de medida.'
+          : 'Captura los datos de la nueva unidad de medida.'
+      }}
+    </small>
+  </div>
+
+  <app-alert tipo="error" [mensaje]="error()" [visible]="!!error()" />
+
+  @if (cargando()) {
+    <app-alert tipo="carga" mensaje="Cargando informacion..." [visible]="true" />
+  } @else {
+    <div class="card">
+      <div class="card-body">
+        <form [formGroup]="form" (ngSubmit)="guardar()">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="nombre" class="form-label">Nombre *</label>
+              <input id="nombre" type="text" class="form-control" formControlName="nombre" />
+              @if (nombre.invalid && nombre.touched) {
+                <div class="text-danger small mt-1">
+                  El nombre es obligatorio y no debe exceder 80 caracteres.
+                </div>
+              }
+            </div>
+
+            <div class="col-md-3">
+              <label for="clave" class="form-label">Clave *</label>
+              <input id="clave" type="text" class="form-control" formControlName="clave" />
+              @if (clave.invalid && clave.touched) {
+                <div class="text-danger small mt-1">
+                  La clave es obligatoria y no debe exceder 20 caracteres.
+                </div>
+              }
+            </div>
+
+            <div class="col-md-3">
+              <label for="estatus" class="form-label">Estatus *</label>
+              <select id="estatus" class="form-select" formControlName="estatus">
+                <option value="ACTIVA">ACTIVA</option>
+                <option value="INACTIVA">INACTIVA</option>
+              </select>
+              @if (estatus.invalid && estatus.touched) {
+                <div class="text-danger small mt-1">
+                  El estatus es obligatorio.
+                </div>
+              }
+            </div>
+
+            <div class="col-12">
+              <div class="form-check">
+                <input
+                  id="permite_decimal"
+                  type="checkbox"
+                  class="form-check-input"
+                  formControlName="permite_decimal"
+                />
+                <label for="permite_decimal" class="form-check-label">
+                  Permite decimal
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a routerLink="/unidades-medida" class="btn btn-outline-secondary">
+              Cancelar
+            </a>
+
+            <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+              {{
+                guardando()
+                  ? 'Guardando...'
+                  : esEdicion()
+                    ? 'Actualizar unidad'
+                    : 'Crear unidad'
+              }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

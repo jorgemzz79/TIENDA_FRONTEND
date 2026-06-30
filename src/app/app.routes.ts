@@ -71,6 +71,117 @@ export const routes: Routes = [
   },
 
   // =========================
+  // CATEGORIAS
+  // =========================
+  {
+    path: 'categorias',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/categorias/pages/categorias-list/categorias-list')
+        .then(m => m.CategoriasListComponent)
+  },
+  {
+    path: 'categorias/nueva',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/categorias/pages/categorias-form/categorias-form')
+        .then(m => m.CategoriasFormComponent)
+  },
+  {
+    path: 'categorias/:id/editar',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/categorias/pages/categorias-form/categorias-form')
+        .then(m => m.CategoriasFormComponent)
+  },
+
+  // =========================
+  // MARCAS
+  // =========================
+  {
+    path: 'marcas',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/marcas/pages/marcas-list/marcas-list')
+        .then(m => m.MarcasListComponent)
+  },
+  {
+    path: 'marcas/nueva',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/marcas/pages/marcas-form/marcas-form')
+        .then(m => m.MarcasFormComponent)
+  },
+  {
+    path: 'marcas/:id/editar',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/marcas/pages/marcas-form/marcas-form')
+        .then(m => m.MarcasFormComponent)
+  },
+
+  // =========================
+  // UNIDADES DE MEDIDA
+  // =========================
+  {
+    path: 'unidades-medida',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/unidades-medida/pages/unidades-medida-list/unidades-medida-list')
+        .then(m => m.UnidadesMedidaListComponent)
+  },
+  {
+    path: 'unidades-medida/nueva',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/unidades-medida/pages/unidades-medida-form/unidades-medida-form')
+        .then(m => m.UnidadesMedidaFormComponent)
+  },
+  {
+    path: 'unidades-medida/:id/editar',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/unidades-medida/pages/unidades-medida-form/unidades-medida-form')
+        .then(m => m.UnidadesMedidaFormComponent)
+  },
+
+  // =========================
+  // PRODUCTOS
+  // =========================
+  {
+    path: 'productos',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/productos/pages/productos-list/productos-list')
+        .then(m => m.ProductosListComponent)
+  },
+  {
+    path: 'productos/nuevo',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/productos/pages/productos-form/productos-form')
+        .then(m => m.ProductosFormComponent)
+  },
+  {
+    path: 'productos/:id/editar',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/productos/pages/productos-form/productos-form')
+        .then(m => m.ProductosFormComponent)
+  },
+
+  // =========================
+  // INVENTARIO
+  // =========================
+  {
+    path: 'inventario',
+    canActivate: [authGuard, adminGuard],
+    loadComponent: () =>
+      import('./features/inventario/pages/inventario-page/inventario-page')
+        .then(m => m.InventarioPageComponent)
+  },
+
+  // =========================
   // APERTURAS DE CAJA
   // =========================
   {
@@ -145,15 +256,25 @@ export const routes: Routes = [
     path: 'ventas',
     canActivate: [authGuard],
     loadComponent: () =>
+      import('./features/pos/pages/pos-page/pos-page')
+        .then(m => m.PosPageComponent)
+  },
+  {
+    path: 'ventas/nueva',
+    redirectTo: 'ventas',
+    pathMatch: 'full'
+  },
+  {
+    path: 'ventas/historial',
+    canActivate: [authGuard],
+    loadComponent: () =>
       import('./features/ventas/pages/ventas-list/ventas-list')
         .then(m => m.VentasListComponent)
   },
   {
-    path: 'ventas/nueva',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/ventas/pages/ventas-form/ventas-form')
-        .then(m => m.VentasFormComponent)
+    path: 'pos',
+    redirectTo: 'ventas',
+    pathMatch: 'full'
   },
   {
     path: 'ventas/:id',

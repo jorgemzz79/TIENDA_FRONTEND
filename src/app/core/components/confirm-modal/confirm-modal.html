@@ -1,0 +1,46 @@
+@if (visible) {
+  <div
+    class="modal d-block"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="confirmModalTitle"
+  >
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 id="confirmModalTitle" class="modal-title">{{ titulo }}</h5>
+          <button
+            type="button"
+            class="btn-close"
+            [disabled]="procesando"
+            [attr.aria-label]="textoCancelar"
+            (click)="cancelar.emit()"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0">{{ mensaje }}</p>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="procesando"
+            (click)="cancelar.emit()"
+          >
+            {{ textoCancelar }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            [disabled]="procesando"
+            (click)="confirmar.emit()"
+          >
+            {{ textoAceptar }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop show"></div>
+}

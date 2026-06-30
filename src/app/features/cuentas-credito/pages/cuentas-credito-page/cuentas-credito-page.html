@@ -189,7 +189,7 @@
                         <div class="col-md-3">
                           <small class="text-muted d-block">Fecha último abono</small>
                           <span>
-                            {{ cuenta.fecha_ultimo_abono ? (cuenta.fecha_ultimo_abono | date:'dd/MM/yyyy') : 'Sin abonos' }}
+                            {{ cuenta.fecha_ultimo_abono ? (cuenta.fecha_ultimo_abono | formatoFecha:'fecha') : 'Sin abonos' }}
                           </span>
                         </div>
 

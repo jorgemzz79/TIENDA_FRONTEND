@@ -4,11 +4,12 @@ import { Router } from '@angular/router';
 
 import { Caja } from '../../models/caja.model';
 import { CajasService } from '../../services/cajas.service';
+import { FormatoFechaPipe } from '../../../../core/pipes/formato-fecha.pipe';
 
 @Component({
   selector: 'app-cajas-list',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormatoFechaPipe],
   templateUrl: './cajas-list.html',
   styleUrl: './cajas-list.scss'
 })

@@ -5,11 +5,12 @@ import { Router, RouterLink } from '@angular/router';
 
 import { Cliente } from '../../models/cliente.model';
 import { ClientesService } from '../../services/clientes';
+import { FormatoFechaPipe } from '../../../../core/pipes/formato-fecha.pipe';
 
 @Component({
   selector: 'app-clientes-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, FormatoFechaPipe],
   templateUrl: './clientes-page.html',
   styleUrl: './clientes-page.scss'
 })

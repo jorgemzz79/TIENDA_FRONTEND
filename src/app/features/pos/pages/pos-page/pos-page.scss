@@ -1,0 +1,42 @@
+.pos-cantidad {
+  width: 8.5rem;
+}
+
+.pos-cantidad .form-control {
+  flex: 0 0 3rem;
+  min-width: 0;
+}
+
+.pos-search-input:focus {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+.pos-sidebar {
+  position: sticky;
+  top: 1rem;
+}
+
+.pos-total,
+.pos-cambio {
+  text-align: right;
+}
+
+.pos-total > div:last-child {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.pos-cambio > div:last-child {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #198754;
+}
+
+@media (max-width: 1199.98px) {
+  .pos-sidebar {
+    position: static;
+  }
+}

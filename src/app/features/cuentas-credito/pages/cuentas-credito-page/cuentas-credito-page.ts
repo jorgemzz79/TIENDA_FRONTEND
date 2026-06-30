@@ -3,13 +3,14 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
+import { FormatoFechaPipe } from '../../../../core/pipes/formato-fecha.pipe';
 import { CuentaCreditoSaldo } from '../../models/cuenta-credito.model';
 import { CuentasCreditoService } from '../../services/cuentas-credito';
 
 @Component({
   selector: 'app-cuentas-credito-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, FormatoFechaPipe],
   templateUrl: './cuentas-credito-page.html',
   styleUrl: './cuentas-credito-page.scss'
 })

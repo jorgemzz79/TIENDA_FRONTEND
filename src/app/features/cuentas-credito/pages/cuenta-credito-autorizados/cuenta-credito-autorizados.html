@@ -222,7 +222,7 @@
                     {{ autorizado.estatus }}
                   </span>
                 </td>
-                <td>{{ autorizado.fecha_alta }}</td>
+                <td>{{ autorizado.fecha_alta | formatoFecha:'fecha' }}</td>
                 <td>{{ autorizado.observaciones || '-' }}</td>
               </tr>
             } @empty {

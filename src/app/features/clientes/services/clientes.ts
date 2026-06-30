@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { API_CONFIG } from '../../../core/config/api.constants';
@@ -33,6 +33,7 @@ export class ClientesService {
   }
 
   buscar(q: string): Observable<Cliente[]> {
-    return this.http.get<Cliente[]>(`${this.baseUrl}/buscar?q=${q}`);
+    const params = new HttpParams().set('q', q);
+    return this.http.get<Cliente[]>(`${this.baseUrl}/buscar`, { params });
   }
 }

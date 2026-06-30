@@ -61,8 +61,8 @@
                     {{ caja.estatus }}
                   </span>
                 </td>
-                <td>{{ caja.created_at }}</td>
-                <td>{{ caja.updated_at }}</td>
+                <td>{{ caja.created_at | formatoFecha }}</td>
+                <td>{{ caja.updated_at | formatoFecha }}</td>
                 <td class="text-end">
                   <div class="btn-group btn-group-sm">
                     <button

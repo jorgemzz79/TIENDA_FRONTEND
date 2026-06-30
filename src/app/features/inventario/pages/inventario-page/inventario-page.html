@@ -1,0 +1,527 @@
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="mb-0">Inventario</h3>
+      <small class="text-muted">Consulta de existencias, kardex y movimientos manuales</small>
+    </div>
+  </div>
+
+  <app-alert tipo="error" [mensaje]="error()" [visible]="!!error()" />
+  <app-alert tipo="exito" [mensaje]="exito()" [visible]="!!exito()" />
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <form
+        class="row g-2 align-items-end"
+        [formGroup]="busquedaForm"
+        (ngSubmit)="buscarProductos()"
+      >
+        <div class="col-lg-8">
+          <label for="busquedaProducto" class="form-label">Buscar producto *</label>
+          <input
+            #busquedaProductoInput
+            id="busquedaProducto"
+            type="text"
+            class="form-control"
+            formControlName="q"
+            placeholder="Codigo, codigo de barras o nombre"
+          />
+          @if (q.invalid && q.touched) {
+            <div class="text-danger small mt-1">Captura al menos 3 caracteres para buscar.</div>
+          }
+        </div>
+
+        <div class="col-lg-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary" [disabled]="buscando()">
+            {{ buscando() ? 'Buscando...' : 'Buscar' }}
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="limpiarBusqueda()">
+            Limpiar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  @if (productos().length > 0) {
+    <div class="card mb-3">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Codigo</th>
+              <th>Nombre</th>
+              <th class="text-end">Stock actual</th>
+              <th class="text-end">Stock minimo</th>
+              <th>Estatus</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (producto of productos(); track producto.id) {
+              <tr
+                class="fila-producto"
+                tabindex="0"
+                (click)="seleccionarProducto(producto)"
+                (keydown.enter)="seleccionarProducto(producto)"
+              >
+                <td>
+                  <div class="fw-semibold">{{ producto.codigo }}</div>
+                  <small class="text-muted">{{ producto.codigo_barras || '-' }}</small>
+                </td>
+                <td>{{ producto.nombre }}</td>
+                <td class="text-end">{{ producto.stock_actual | number: '1.3-3' }}</td>
+                <td class="text-end">{{ producto.stock_minimo | number: '1.3-3' }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [ngClass]="{
+                      'bg-success': producto.estatus === 'ACTIVO',
+                      'bg-danger': producto.estatus !== 'ACTIVO',
+                    }"
+                  >
+                    {{ producto.estatus }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @if (!productoSeleccionado()) {
+    <div class="card">
+      <div class="card-body text-center py-5">
+        <h5 class="mb-2">Seleccione un producto para administrar su inventario.</h5>
+        <p class="text-muted mb-0">
+          Busque por codigo, codigo de barras o nombre y seleccione una fila de resultados.
+        </p>
+      </div>
+    </div>
+  } @else {
+    @if (cargandoInventario()) {
+      <app-alert tipo="carga" mensaje="Cargando inventario..." [visible]="true" />
+    }
+
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+          <div>
+            <div class="text-muted small text-uppercase fw-semibold">Producto seleccionado</div>
+            <h4 class="mb-0">{{ productoSeleccionado()?.nombre }}</h4>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-sm-6 col-lg-3">
+            <div class="text-muted small">Codigo</div>
+            <div class="fw-semibold">
+              {{ existencia()?.codigo || productoSeleccionado()?.codigo || '-' }}
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="text-muted small">Stock actual</div>
+            <div class="display-6 fw-semibold lh-1">
+              {{
+                existencia()?.stock_actual ?? productoSeleccionado()?.stock_actual | number: '1.3-3'
+              }}
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="text-muted small">Stock minimo</div>
+            <div class="fs-5">
+              {{
+                existencia()?.stock_minimo ?? productoSeleccionado()?.stock_minimo | number: '1.3-3'
+              }}
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="text-muted small">Estatus</div>
+            <div class="d-flex flex-wrap gap-2 mt-1">
+              <span
+                class="badge"
+                [ngClass]="{
+                  'bg-success': productoSeleccionado()?.estatus === 'ACTIVO',
+                  'bg-danger': productoSeleccionado()?.estatus !== 'ACTIVO',
+                }"
+              >
+                {{ productoSeleccionado()?.estatus }}
+              </span>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="text-muted small">Reglas</div>
+            <div class="d-flex flex-wrap gap-2 mt-1">
+              <span
+                class="badge"
+                [ngClass]="{
+                  'bg-success': existencia()?.controla_inventario,
+                  'bg-secondary': !existencia()?.controla_inventario,
+                }"
+              >
+                {{ existencia()?.controla_inventario ? 'Controla inventario' : 'Sin control' }}
+              </span>
+              <span
+                class="badge"
+                [ngClass]="{
+                  'bg-warning text-dark': existencia()?.permite_venta_sin_stock,
+                  'bg-info text-dark': !existencia()?.permite_venta_sin_stock,
+                }"
+              >
+                {{
+                  existencia()?.permite_venta_sin_stock
+                    ? 'Permite venta sin stock'
+                    : 'No permite negativo'
+                }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-3">
+      <li class="nav-item">
+        <button
+          type="button"
+          class="nav-link"
+          [class.active]="pestanaActiva() === 'kardex'"
+          (click)="cambiarPestana('kardex')"
+        >
+          Existencia / Kardex
+        </button>
+      </li>
+      <li class="nav-item">
+        <button
+          type="button"
+          class="nav-link"
+          [class.active]="pestanaActiva() === 'entrada'"
+          (click)="cambiarPestana('entrada')"
+        >
+          Entrada
+        </button>
+      </li>
+      <li class="nav-item">
+        <button
+          type="button"
+          class="nav-link"
+          [class.active]="pestanaActiva() === 'ajuste'"
+          (click)="cambiarPestana('ajuste')"
+        >
+          Ajuste
+        </button>
+      </li>
+    </ul>
+
+    @if (pestanaActiva() === 'kardex') {
+      <div class="row g-3">
+        <div class="col-lg-3">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title mb-3">Filtro Kardex</h5>
+              <form
+                class="row g-3"
+                [formGroup]="filtroForm"
+                (ngSubmit)="cargarMovimientosProducto()"
+              >
+                <div class="col-12">
+                  <label for="tipoMovimiento" class="form-label">Tipo de movimiento</label>
+                  <select id="tipoMovimiento" class="form-select" formControlName="tipo_movimiento">
+                    <option value="">Todos</option>
+                    <option value="ENTRADA">ENTRADA</option>
+                    <option value="SALIDA">SALIDA</option>
+                    <option value="AJUSTE_ENTRADA">AJUSTE_ENTRADA</option>
+                    <option value="AJUSTE_SALIDA">AJUSTE_SALIDA</option>
+                    <option value="CANCELACION_ENTRADA">CANCELACION_ENTRADA</option>
+                    <option value="CANCELACION_SALIDA">CANCELACION_SALIDA</option>
+                  </select>
+                </div>
+
+                <div class="col-12">
+                  <label for="limite" class="form-label">Limite *</label>
+                  <input
+                    id="limite"
+                    type="number"
+                    min="1"
+                    max="500"
+                    class="form-control"
+                    formControlName="limite"
+                  />
+                  @if (limite.invalid && limite.touched) {
+                    <div class="text-danger small mt-1">El limite debe estar entre 1 y 500.</div>
+                  }
+                </div>
+
+                <div class="col-12">
+                  <button type="submit" class="btn btn-outline-secondary w-100">
+                    Aplicar filtro
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-9">
+          <div class="card">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Responsable</th>
+                    <th>Origen</th>
+                    <th>Motivo</th>
+                    <th class="text-end">Cantidad</th>
+                    <th class="text-end">Anterior</th>
+                    <th class="text-end">Nueva</th>
+                    <th>Referencia</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (movimiento of movimientos(); track movimiento.id) {
+                    <tr>
+                      <td>{{ movimiento.fecha_movimiento | formatoFecha }}</td>
+                      <td>
+                        <span class="badge" [ngClass]="obtenerClaseTipoMovimiento(movimiento)">
+                          {{ movimiento.tipo_movimiento }}
+                        </span>
+                      </td>
+                      <td>
+                        <div class="fw-semibold">{{ obtenerResponsablePrincipal(movimiento) }}</div>
+                        @if (obtenerResponsableRol(movimiento)) {
+                          <div class="small text-muted">{{ obtenerResponsableRol(movimiento) }}</div>
+                        }
+                        @if (obtenerResponsableUsername(movimiento)) {
+                          <div class="small text-muted">
+                            {{ obtenerResponsableUsername(movimiento) }}
+                          </div>
+                        }
+                      </td>
+                      <td>
+                        <span class="badge text-bg-light border">
+                          {{ obtenerOrigenMovimiento(movimiento) }}
+                        </span>
+                      </td>
+                      <td>
+                        <div>{{ movimiento.concepto }}</div>
+                        <small class="text-muted">{{ movimiento.observaciones || '-' }}</small>
+                      </td>
+                      <td class="text-end fw-semibold" [ngClass]="obtenerClaseCantidad(movimiento)">
+                        {{ obtenerSignoCantidad(movimiento)
+                        }}{{ obtenerCantidadAbsoluta(movimiento) | number: '1.3-3' }}
+                      </td>
+                      <td class="text-end">
+                        {{ movimiento.existencia_anterior | number: '1.3-3' }}
+                      </td>
+                      <td class="text-end">{{ movimiento.existencia_nueva | number: '1.3-3' }}</td>
+                      <td>
+                        @if (movimiento.referencia_tipo) {
+                          {{ movimiento.referencia_tipo }} #{{ movimiento.referencia_id || '-' }}
+                        } @else {
+                          -
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="9" class="text-center text-muted py-3">
+                        No hay movimientos para este producto
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (pestanaActiva() === 'entrada') {
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title mb-3">Entrada manual</h5>
+          <form class="row g-3" [formGroup]="entradaForm" (ngSubmit)="solicitarEntrada()">
+            <div class="col-md-4">
+              <label for="entradaCantidad" class="form-label">Cantidad *</label>
+              <input
+                id="entradaCantidad"
+                type="number"
+                min="0.001"
+                step="0.001"
+                class="form-control"
+                formControlName="cantidad"
+              />
+              @if (entradaCantidad.invalid && entradaCantidad.touched) {
+                <div class="text-danger small mt-1">La cantidad debe ser mayor a cero.</div>
+              }
+            </div>
+
+            <div class="col-md-4">
+              <label for="entradaMotivo" class="form-label">Motivo *</label>
+              <select id="entradaMotivo" class="form-select" formControlName="motivo">
+                @for (motivo of motivosEntrada; track motivo) {
+                  <option [value]="motivo">{{ motivo }}</option>
+                }
+              </select>
+              @if (entradaMotivo.invalid && entradaMotivo.touched) {
+                <div class="text-danger small mt-1">Seleccione un motivo.</div>
+              }
+            </div>
+
+            @if (entradaMotivo.value === 'Otro') {
+              <div class="col-md-4">
+                <label for="entradaMotivoOtro" class="form-label">Especifique motivo *</label>
+                <input
+                  id="entradaMotivoOtro"
+                  type="text"
+                  class="form-control"
+                  formControlName="motivo_otro"
+                />
+                @if (entradaConcepto.invalid && entradaConcepto.touched) {
+                  <div class="text-danger small mt-1">
+                    El motivo es obligatorio y no debe exceder 150 caracteres.
+                  </div>
+                }
+              </div>
+            }
+
+            @if (
+              entradaMotivo.value !== 'Otro' && entradaConcepto.invalid && entradaConcepto.touched
+            ) {
+              <div class="col-12">
+                <div class="text-danger small mt-1">El motivo no debe exceder 150 caracteres.</div>
+              </div>
+            }
+
+            <div class="col-12">
+              <label for="entradaObservaciones" class="form-label">Observaciones</label>
+              <textarea
+                id="entradaObservaciones"
+                rows="3"
+                class="form-control"
+                formControlName="observaciones"
+              ></textarea>
+              @if (entradaObservaciones.invalid && entradaObservaciones.touched) {
+                <div class="text-danger small mt-1">
+                  Las observaciones no deben exceder 255 caracteres.
+                </div>
+              }
+            </div>
+
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+                Registrar entrada
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+
+    @if (pestanaActiva() === 'ajuste') {
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title mb-3">Ajuste de inventario</h5>
+          <form class="row g-3" [formGroup]="ajusteForm" (ngSubmit)="solicitarAjuste()">
+            <div class="col-md-4">
+              <label for="tipoAjuste" class="form-label">Tipo de ajuste *</label>
+              <select id="tipoAjuste" class="form-select" formControlName="tipo_ajuste">
+                <option value="ENTRADA">ENTRADA</option>
+                <option value="SALIDA">SALIDA</option>
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label for="ajusteCantidad" class="form-label">Cantidad *</label>
+              <input
+                id="ajusteCantidad"
+                type="number"
+                min="0.001"
+                step="0.001"
+                class="form-control"
+                formControlName="cantidad"
+              />
+              @if (ajusteCantidad.invalid && ajusteCantidad.touched) {
+                <div class="text-danger small mt-1">La cantidad debe ser mayor a cero.</div>
+              }
+            </div>
+
+            <div class="col-md-4">
+              <label for="ajusteMotivo" class="form-label">Motivo *</label>
+              <select id="ajusteMotivo" class="form-select" formControlName="motivo">
+                @for (motivo of motivosAjuste; track motivo) {
+                  <option [value]="motivo">{{ motivo }}</option>
+                }
+              </select>
+              @if (ajusteMotivo.invalid && ajusteMotivo.touched) {
+                <div class="text-danger small mt-1">Seleccione un motivo.</div>
+              }
+            </div>
+
+            @if (ajusteMotivo.value === 'Otro') {
+              <div class="col-md-4">
+                <label for="ajusteMotivoOtro" class="form-label">Especifique motivo *</label>
+                <input
+                  id="ajusteMotivoOtro"
+                  type="text"
+                  class="form-control"
+                  formControlName="motivo_otro"
+                />
+                @if (ajusteConcepto.invalid && ajusteConcepto.touched) {
+                  <div class="text-danger small mt-1">
+                    El motivo es obligatorio y no debe exceder 150 caracteres.
+                  </div>
+                }
+              </div>
+            }
+
+            @if (
+              ajusteMotivo.value !== 'Otro' && ajusteConcepto.invalid && ajusteConcepto.touched
+            ) {
+              <div class="col-12">
+                <div class="text-danger small mt-1">El motivo no debe exceder 150 caracteres.</div>
+              </div>
+            }
+
+            <div class="col-12">
+              <label for="ajusteObservaciones" class="form-label">Observaciones</label>
+              <textarea
+                id="ajusteObservaciones"
+                rows="3"
+                class="form-control"
+                formControlName="observaciones"
+              ></textarea>
+              @if (ajusteObservaciones.invalid && ajusteObservaciones.touched) {
+                <div class="text-danger small mt-1">
+                  Las observaciones no deben exceder 255 caracteres.
+                </div>
+              }
+            </div>
+
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+                Registrar ajuste
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<app-confirm-modal
+  [visible]="!!operacionPendiente()"
+  titulo="Confirmar movimiento"
+  [mensaje]="mensajeConfirmacion()"
+  textoAceptar="Confirmar"
+  textoCancelar="Cancelar"
+  [procesando]="guardando()"
+  (confirmar)="confirmarOperacion()"
+  (cancelar)="cancelarOperacion()"
+/>

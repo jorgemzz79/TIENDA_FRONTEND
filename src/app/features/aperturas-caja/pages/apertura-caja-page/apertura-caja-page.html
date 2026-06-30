@@ -1,331 +1,790 @@
-<div class="container py-4">
-  <div class="mb-4">
-    <h1 class="h3 mb-1">Apertura de caja</h1>
-    <p class="text-muted mb-0">Administra la apertura, cierre y cortes de caja.</p>
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 mb-1">Caja</h1>
+      <p class="text-muted mb-0">Opera sesiones activas y consulta el historial de cortes.</p>
+    </div>
+    <button type="button" class="btn btn-outline-secondary" (click)="cargarPantalla()" [disabled]="cargandoCatalogos()">
+      Actualizar
+    </button>
   </div>
 
   @if (error()) {
-  <div class="alert alert-danger">
-    {{ error() }}
-  </div>
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
   }
 
   @if (mensaje()) {
-  <div class="alert alert-success">
-    {{ mensaje() }}
-  </div>
+    <div class="alert alert-success">
+      {{ mensaje() }}
+    </div>
   }
+
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="tabActiva() === 'sesiones'"
+        (click)="cambiarTab('sesiones')"
+      >
+        Sesiones activas
+      </button>
+    </li>
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="tabActiva() === 'historial'"
+        (click)="cambiarTab('historial')"
+      >
+        Historial
+      </button>
+    </li>
+  </ul>
 
   @if (cargandoCatalogos() || cargandoApertura()) {
-  <div class="alert alert-info">
-    Cargando información...
-  </div>
+    <div class="d-flex align-items-center gap-2 text-primary py-3">
+      <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+      <span>Cargando informacion...</span>
+    </div>
   }
 
-  @if (!cargandoCatalogos() && !cargandoApertura()) {
-  @if (isAdmin() && aperturasActivas().length > 0) {
-  <div class="card shadow-sm mb-4">
-    <div class="card-header">
-      <strong>Aperturas activas</strong>
-    </div>
-    <div class="card-body">
-      <div class="row g-3">
-        @for (apertura of aperturasActivas(); track apertura.id) {
-        <div class="col-md-6">
-          <button type="button" class="btn btn-outline-secondary w-100 text-start"
-            (click)="seleccionarApertura(apertura)">
-            <div><strong>Apertura #{{ apertura.id }}</strong></div>
-            <div>Caja: {{ obtenerNombreCaja(apertura.caja_id) }}</div>
-            <div>Estatus: {{ apertura.estatus }}</div>
-          </button>
+  @if (!cargandoCatalogos() && !cargandoApertura() && tabActiva() === 'sesiones') {
+    <div class="row g-3">
+      <div class="col-12 col-xl-4">
+        <div class="card shadow-sm mb-3">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Sesiones abiertas</strong>
+            <span class="badge text-bg-light">{{ aperturasActivas().length }}</span>
+          </div>
+          <div class="list-group list-group-flush">
+            @for (apertura of aperturasActivas(); track apertura.id) {
+              <button
+                type="button"
+                class="list-group-item list-group-item-action"
+                [class.active]="aperturaActiva()?.id === apertura.id"
+                (click)="seleccionarApertura(apertura)"
+              >
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <div>
+                    <small class="d-block text-uppercase">Caja</small>
+                    <strong>{{ obtenerNombreCaja(apertura.caja_id) }}</strong>
+                  </div>
+                  <span class="badge text-bg-success">{{ apertura.estatus }}</span>
+                </div>
+                <div class="row g-2 small">
+                  <div class="col-12">
+                    <span class="text-muted">Usuario que abrio:</span>
+                    <span>{{ obtenerUsuarioApertura(apertura) }}</span>
+                  </div>
+                  <div class="col-12">
+                    <span class="text-muted">Hora apertura:</span>
+                    <span>{{ apertura.fecha_apertura | formatoFecha }}</span>
+                  </div>
+                  <div class="col-6">
+                    <span class="text-muted d-block">Monto inicial</span>
+                    <span>{{ formatearMoneda(apertura.monto_inicial) }}</span>
+                  </div>
+                  <div class="col-6">
+                    <span class="text-muted d-block">Monto esperado</span>
+                    <span>{{ obtenerMontoEsperadoApertura(apertura) }}</span>
+                  </div>
+                </div>
+              </button>
+            } @empty {
+              <div class="p-3 text-muted">
+                No hay sesiones abiertas.
+              </div>
+            }
+          </div>
         </div>
+
+        @if (!aperturaActiva()) {
+          <div class="card shadow-sm">
+            <div class="card-header">
+              <strong>Abrir caja</strong>
+            </div>
+            <div class="card-body">
+              <form [formGroup]="formAbrir" (ngSubmit)="abrirCaja()">
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label for="caja_id" class="form-label">Caja *</label>
+                    <select
+                      id="caja_id"
+                      class="form-select"
+                      formControlName="caja_id"
+                      [class.is-invalid]="formAbrir.controls.caja_id.touched && formAbrir.controls.caja_id.invalid"
+                    >
+                      <option [ngValue]="null">Seleccione una caja</option>
+                      @for (caja of cajas(); track caja.id) {
+                        <option [ngValue]="caja.id">{{ caja.nombre }}</option>
+                      }
+                    </select>
+                    @if (formAbrir.controls.caja_id.touched && formAbrir.controls.caja_id.invalid) {
+                      <div class="invalid-feedback">
+                        Debe seleccionar una caja.
+                      </div>
+                    }
+                  </div>
+
+                  <div class="col-12">
+                    <label for="monto_inicial" class="form-label">Monto inicial *</label>
+                    <input
+                      id="monto_inicial"
+                      type="number"
+                      step="0.01"
+                      class="form-control"
+                      formControlName="monto_inicial"
+                      [class.is-invalid]="
+                        formAbrir.controls.monto_inicial.touched && formAbrir.controls.monto_inicial.invalid
+                      "
+                    />
+                    @if (formAbrir.controls.monto_inicial.touched && formAbrir.controls.monto_inicial.invalid) {
+                      <div class="invalid-feedback">
+                        Capture un monto valido.
+                      </div>
+                    }
+                  </div>
+
+                  <div class="col-12">
+                    <label for="observaciones_apertura" class="form-label">Observaciones</label>
+                    <textarea
+                      id="observaciones_apertura"
+                      rows="2"
+                      class="form-control"
+                      formControlName="observaciones_apertura"
+                    ></textarea>
+                  </div>
+                </div>
+
+                <div class="d-flex justify-content-end mt-3">
+                  <button type="submit" class="btn btn-primary" [disabled]="procesando()">
+                    {{ procesando() ? 'Procesando...' : 'Abrir caja' }}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
         }
       </div>
-    </div>
-  </div>
-  }
 
-  @if (!aperturaActiva()) {
-  <div class="card shadow-sm mb-4">
-    <div class="card-header">
-      <strong>Abrir caja</strong>
-    </div>
-    <div class="card-body">
-      <form [formGroup]="formAbrir" (ngSubmit)="abrirCaja()">
-        <div class="row g-3">
-          <div class="col-md-6">
-            <label for="caja_id" class="form-label">Caja *</label>
-            <select id="caja_id" class="form-select" formControlName="caja_id"
-              [class.is-invalid]="formAbrir.controls.caja_id.touched && formAbrir.controls.caja_id.invalid">
-              <option [ngValue]="null">Seleccione una caja</option>
-              @for (caja of cajas(); track caja.id) {
-              <option [ngValue]="caja.id">{{ caja.nombre }}</option>
-              }
-            </select>
-            @if (formAbrir.controls.caja_id.touched && formAbrir.controls.caja_id.invalid) {
-            <div class="invalid-feedback">
-              Debe seleccionar una caja.
+      <div class="col-12 col-xl-8">
+        @if (cargandoDetalle()) {
+          <div class="card shadow-sm">
+            <div class="card-body d-flex align-items-center gap-2 text-primary">
+              <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+              <span>Cargando detalle de la sesion...</span>
             </div>
-            }
           </div>
-
-          <div class="col-md-6">
-            <label for="monto_inicial" class="form-label">Monto inicial *</label>
-            <input id="monto_inicial" type="number" step="0.01" class="form-control" formControlName="monto_inicial"
-              [class.is-invalid]="formAbrir.controls.monto_inicial.touched && formAbrir.controls.monto_inicial.invalid" />
-            @if (formAbrir.controls.monto_inicial.touched && formAbrir.controls.monto_inicial.invalid) {
-            <div class="invalid-feedback">
-              Capture un monto válido.
-            </div>
-            }
-          </div>
-
-          <div class="col-12">
-            <label for="observaciones_apertura" class="form-label">Observaciones de apertura</label>
-            <textarea id="observaciones_apertura" rows="3" class="form-control"
-              formControlName="observaciones_apertura"></textarea>
-          </div>
-        </div>
-
-        <div class="d-flex justify-content-end mt-4">
-          <button type="submit" class="btn btn-primary" [disabled]="procesando()">
-            {{ procesando() ? 'Procesando...' : 'Abrir caja' }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-  }
-
-  @if (detalleApertura()) {
-  <div #detallePanel class="card shadow-sm mb-4">
-    <div class="card-header">
-      <strong>Resumen de apertura</strong>
-    </div>
-    <div class="card-body">
-      <div class="row g-3">
-        <div class="col-md-4">
-          <small class="text-muted d-block">ID apertura</small>
-          <strong>{{ detalleApertura()!.id }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Caja</small>
-          <strong>{{ detalleApertura()!.caja_nombre }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Estatus</small>
-          <span
-            class="badge"
-            [class.text-bg-success]="detalleApertura()!.estatus !== 'CERRADA'"
-            [class.text-bg-secondary]="detalleApertura()!.estatus === 'CERRADA'"
-          >
-            {{ detalleApertura()!.estatus }}
-          </span>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Abrió</small>
-          <strong>{{ detalleApertura()!.usuario_apertura_nombre }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Fecha apertura</small>
-          <strong>{{ detalleApertura()!.fecha_apertura | date:'dd/MM/yyyy HH:mm' }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Monto inicial</small>
-          <strong>{{ formatearMoneda(detalleApertura()!.monto_inicial) }}</strong>
-        </div>
-
-        <div class="col-12">
-          <small class="text-muted d-block">Observaciones apertura</small>
-          <strong>{{ detalleApertura()!.observaciones_apertura || 'Sin observaciones' }}</strong>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card shadow-sm mb-4">
-    <div class="card-header">
-      <strong>Resumen del turno</strong>
-    </div>
-    <div class="card-body">
-      <div class="row g-3">
-        <div class="col-md-4">
-          <small class="text-muted d-block">Ventas contado</small>
-          <strong>{{ formatearMoneda(detalleApertura()!.resumen.ventas_contado) }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Ventas crédito</small>
-          <strong>{{ formatearMoneda(detalleApertura()!.resumen.ventas_credito) }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Abonos efectivo</small>
-          <strong>{{ formatearMoneda(detalleApertura()!.resumen.abonos_efectivo) }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Otros ingresos</small>
-          <strong>{{ formatearMoneda(detalleApertura()!.resumen.otros_ingresos) }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Egresos</small>
-          <strong>{{ formatearMoneda(detalleApertura()!.resumen.egresos) }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Ajustes</small>
-          <strong>{{ formatearMoneda(detalleApertura()!.resumen.ajustes) }}</strong>
-        </div>
-
-        <div class="col-md-6">
-          <small class="text-muted d-block">Monto esperado en caja</small>
-          <strong class="text-primary">
-            {{ formatearMoneda(detalleApertura()!.resumen.monto_esperado_caja) }}
-          </strong>
-        </div>
-
-        @if (detalleApertura()!.fecha_cierre) {
-        <div class="col-md-6">
-          <small class="text-muted d-block">Cerró</small>
-          <strong>{{ detalleApertura()!.usuario_cierre_nombre || '—' }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Fecha cierre</small>
-          <strong>{{ detalleApertura()!.fecha_cierre | date:'dd/MM/yyyy HH:mm' }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Monto final declarado</small>
-          <strong>{{ formatearMoneda(detalleApertura()!.monto_final_declarado) }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Monto final calculado</small>
-          <strong>{{ formatearMoneda(detalleApertura()!.monto_final_calculado) }}</strong>
-        </div>
-
-        <div class="col-md-4">
-          <small class="text-muted d-block">Diferencia</small>
-          <strong>{{ formatearMoneda(detalleApertura()!.diferencia) }}</strong>
-        </div>
-
-        <div class="col-12">
-          <small class="text-muted d-block">Observaciones cierre</small>
-          <strong>{{ detalleApertura()!.observaciones_cierre || 'Sin observaciones' }}</strong>
-        </div>
-        }
-      </div>
-    </div>
-  </div>
-
-  @if (detalleApertura()!.estatus !== 'CERRADA') {
-  <div class="card shadow-sm mb-4">
-    <div class="card-header">
-      <strong>Cerrar caja</strong>
-    </div>
-    <div class="card-body">
-      <form [formGroup]="formCerrar" (ngSubmit)="cerrarCaja()">
-        <div class="row g-3">
-          <div class="col-md-6">
-            <label for="monto_final_declarado" class="form-label">Monto final declarado *</label>
-            <input id="monto_final_declarado" type="number" step="0.01" class="form-control"
-              formControlName="monto_final_declarado"
-              [class.is-invalid]="formCerrar.controls.monto_final_declarado.touched && formCerrar.controls.monto_final_declarado.invalid" />
-            @if (formCerrar.controls.monto_final_declarado.touched && formCerrar.controls.monto_final_declarado.invalid)
-            {
-            <div class="invalid-feedback">
-              Capture un monto válido.
-            </div>
-            }
-          </div>
-
-          <div class="col-12">
-            <label for="observaciones_cierre" class="form-label">Observaciones de cierre</label>
-            <textarea id="observaciones_cierre" rows="3" class="form-control"
-              formControlName="observaciones_cierre"></textarea>
-          </div>
-        </div>
-
-        <div class="d-flex justify-content-end mt-4">
-          <button type="submit" class="btn btn-danger" [disabled]="procesando()">
-            {{ procesando() ? 'Procesando...' : 'Cerrar caja' }}
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-  }
-  }
-
-  @if (isAdmin()) {
-  <div class="card shadow-sm">
-    <div class="card-header d-flex justify-content-between align-items-center">
-      <strong>Lista de cortes</strong>
-      @if (cargandoCortes()) {
-      <span class="small text-muted">Cargando...</span>
-      }
-    </div>
-    <div class="card-body p-0">
-      @if (cortes().length === 0) {
-      <div class="p-3 text-muted">
-        No hay cortes registrados.
-      </div>
-      } @else {
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr>
-              <th>ID</th>
-              <th>Caja</th>
-              <th>Abrió</th>
-              <th>Fecha</th>
-              <th>Estatus</th>
-              <th>Contado</th>
-              <th>Crédito</th>
-              <th>Abonos</th>
-              <th>Esperado</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (corte of cortes(); track corte.id) {
-            <tr>
-              <td>{{ corte.id }}</td>
-              <td>{{ corte.caja_nombre }}</td>
-              <td>{{ corte.usuario_apertura_nombre }}</td>
-              <td>{{ corte.fecha_apertura | date:'dd/MM/yyyy HH:mm' }}</td>
-              <td>
-                <span class="badge" [class.text-bg-success]="corte.estatus === 'ABIERTA'"
-                  [class.text-bg-secondary]="corte.estatus === 'CERRADA'"
-                  [class.text-bg-danger]="corte.estatus === 'CANCELADA'">
-                  {{ corte.estatus }}
-                </span>
-              </td>
-              <td>{{ formatearMoneda(corte.ventas_contado) }}</td>
-              <td>{{ formatearMoneda(corte.ventas_credito) }}</td>
-              <td>{{ formatearMoneda(corte.abonos_efectivo) }}</td>
-              <td>{{ formatearMoneda(corte.monto_esperado_caja) }}</td>
-              <td class="text-end">
-                <button type="button" class="btn btn-sm btn-outline-primary" (click)="verDetalleCorte(corte)">
-                  Ver detalle
+        } @else if (detalleApertura()) {
+          <div class="card shadow-sm mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <strong>Detalle de sesion</strong>
+              <div class="d-flex gap-2">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  (click)="cargarDetalle(detalleApertura()!.id)"
+                >
+                  Actualizar
                 </button>
-              </td>
-            </tr>
-            }
-          </tbody>
-        </table>
+                @if (detalleApertura()!.estatus !== 'CERRADA') {
+                  <button type="button" class="btn btn-sm btn-primary" (click)="abrirPanelAbono()">
+                    Registrar abono
+                  </button>
+                  <button type="button" class="btn btn-sm btn-danger" (click)="abrirPanelCierre()">
+                    Cerrar caja
+                  </button>
+                }
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="row g-3 mb-3">
+                <div class="col-md-6 col-xl-3">
+                  <div class="border rounded p-3 h-100">
+                    <small class="text-muted d-block">Caja</small>
+                    <strong class="fs-5">{{ detalleApertura()!.caja_nombre }}</strong>
+                  </div>
+                </div>
+                <div class="col-md-6 col-xl-3">
+                  <div class="border rounded p-3 h-100">
+                    <small class="text-muted d-block">Usuario</small>
+                    <strong class="fs-5">{{ detalleApertura()!.usuario_apertura_nombre || '-' }}</strong>
+                  </div>
+                </div>
+                <div class="col-md-6 col-xl-3">
+                  <div class="border rounded p-3 h-100">
+                    <small class="text-muted d-block">Monto esperado</small>
+                    <strong class="fs-5 text-primary">
+                      {{ formatearMoneda(detalleApertura()!.resumen.monto_esperado_caja) }}
+                    </strong>
+                  </div>
+                </div>
+                <div class="col-md-6 col-xl-3">
+                  <div class="border rounded p-3 h-100">
+                    <small class="text-muted d-block">Estado</small>
+                    <span
+                      class="badge"
+                      [class.text-bg-success]="detalleApertura()!.estatus !== 'CERRADA'"
+                      [class.text-bg-secondary]="detalleApertura()!.estatus === 'CERRADA'"
+                    >
+                      {{ detalleApertura()!.estatus }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-sm-6 col-lg-4">
+                  <small class="text-muted d-block">Caja</small>
+                  <strong>{{ detalleApertura()!.caja_nombre }}</strong>
+                </div>
+                <div class="col-sm-6 col-lg-4">
+                  <small class="text-muted d-block">Estado</small>
+                  <span
+                    class="badge"
+                    [class.text-bg-success]="detalleApertura()!.estatus !== 'CERRADA'"
+                    [class.text-bg-secondary]="detalleApertura()!.estatus === 'CERRADA'"
+                  >
+                    {{ detalleApertura()!.estatus }}
+                  </span>
+                </div>
+                <div class="col-sm-6 col-lg-4">
+                  <small class="text-muted d-block">Usuario que abrio</small>
+                  <strong>{{ detalleApertura()!.usuario_apertura_nombre }}</strong>
+                </div>
+                <div class="col-sm-6 col-lg-4">
+                  <small class="text-muted d-block">Fecha/hora apertura</small>
+                  <strong>{{ detalleApertura()!.fecha_apertura | formatoFecha }}</strong>
+                </div>
+                <div class="col-sm-6 col-lg-4">
+                  <small class="text-muted d-block">Monto inicial</small>
+                  <strong>{{ formatearMoneda(detalleApertura()!.monto_inicial) }}</strong>
+                </div>
+                <div class="col-sm-6 col-lg-4">
+                  <small class="text-muted d-block">Monto esperado</small>
+                  <strong class="text-primary">
+                    {{ formatearMoneda(detalleApertura()!.resumen.monto_esperado_caja) }}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-lg-4">
+              <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                  <small class="text-muted d-block">Ventas contado</small>
+                  <strong>{{ formatearMoneda(detalleApertura()!.resumen.ventas_contado) }}</strong>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+              <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                  <small class="text-muted d-block">Ventas credito</small>
+                  <strong>{{ formatearMoneda(detalleApertura()!.resumen.ventas_credito) }}</strong>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+              <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                  <small class="text-muted d-block">Abonos</small>
+                  <strong>{{ formatearMoneda(detalleApertura()!.resumen.abonos_efectivo) }}</strong>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+              <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                  <small class="text-muted d-block">Total esperado</small>
+                  <strong class="text-primary">
+                    {{ formatearMoneda(detalleApertura()!.resumen.monto_esperado_caja) }}
+                  </strong>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+              <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                  <small class="text-muted d-block">Diferencia</small>
+                  <strong>{{ formatearMoneda(detalleApertura()!.diferencia) }}</strong>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+              <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                  <small class="text-muted d-block">Otros / egresos / ajustes</small>
+                  <strong>
+                    {{ formatearMoneda(detalleApertura()!.resumen.otros_ingresos) }} /
+                    {{ formatearMoneda(detalleApertura()!.resumen.egresos) }} /
+                    {{ formatearMoneda(detalleApertura()!.resumen.ajustes) }}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card shadow-sm">
+            <div class="card-header">
+              <strong>Movimientos del turno</strong>
+            </div>
+            <div class="card-body">
+              @if (cargandoVentas()) {
+                <div class="d-flex align-items-center gap-2 text-primary">
+                  <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                  <span>Cargando ventas del turno...</span>
+                </div>
+              } @else {
+                @if (errorVentas()) {
+                  <div class="alert alert-danger mb-3">
+                    {{ errorVentas() }}
+                  </div>
+                }
+
+                @if (ventasTurno().length > 0) {
+                  <div class="list-group list-group-flush">
+                    @for (venta of ventasTurno(); track venta.id) {
+                      <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between gap-3">
+                          <div>
+                            <strong>{{ venta.folio || ('Venta #' + venta.id) }}</strong>
+                            <div class="small text-muted">
+                              {{ venta.fecha_venta | formatoFecha }} - {{ venta.usuario_nombre || ('Usuario #' + venta.usuario_id) }}
+                            </div>
+                            <div class="small">
+                              {{ venta.cliente_nombre || 'Venta sin cliente' }} - {{ venta.tipo_pago }}
+                            </div>
+                          </div>
+                          <div class="text-end">
+                            <strong>{{ formatearMoneda(venta.total) }}</strong>
+                            <div>
+                              <span
+                                class="badge"
+                                [class.text-bg-success]="venta.estatus === 'PAGADA'"
+                                [class.text-bg-danger]="venta.estatus === 'CANCELADA'"
+                                [class.text-bg-secondary]="venta.estatus !== 'PAGADA' && venta.estatus !== 'CANCELADA'"
+                              >
+                                {{ venta.estatus }}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="text-muted">
+                    No hay ventas registradas en esta sesion.
+                  </div>
+                }
+
+                <div class="alert alert-info mb-0 mt-3">
+                  No hay endpoint disponible para listar pagos, ingresos, egresos o ajustes como movimientos detallados.
+                </div>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="card shadow-sm">
+            <div class="card-body text-muted">
+              Seleccione una sesion abierta o abra una caja para ver su detalle.
+            </div>
+          </div>
+        }
       </div>
-      }
     </div>
-  </div>
   }
+
+  @if (!cargandoCatalogos() && tabActiva() === 'historial') {
+    <div class="card shadow-sm mb-3">
+      <div class="card-header">
+        <strong>Filtros</strong>
+      </div>
+      <div class="card-body">
+        <form [formGroup]="formFiltros" (ngSubmit)="aplicarFiltrosHistorial()">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-3 col-lg-2">
+              <label for="filtro_estatus" class="form-label">Estado</label>
+              <select id="filtro_estatus" class="form-select" formControlName="estatus">
+                <option value="">Todos</option>
+                <option value="ABIERTA">Abierta</option>
+                <option value="CERRADA">Cerrada</option>
+                <option value="CANCELADA">Cancelada</option>
+              </select>
+            </div>
+            <div class="col-md-3 col-lg-2">
+              <label for="filtro_caja_id" class="form-label">Caja</label>
+              <select id="filtro_caja_id" class="form-select" formControlName="caja_id">
+                <option [ngValue]="null">Todas</option>
+                @for (caja of cajas(); track caja.id) {
+                  <option [ngValue]="caja.id">{{ caja.nombre }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-md-3 col-lg-2">
+              <label for="filtro_usuario_id" class="form-label">Usuario ID</label>
+              <input id="filtro_usuario_id" type="number" class="form-control" formControlName="usuario_id" />
+            </div>
+            <div class="col-md-3 col-lg-2">
+              <label for="filtro_fecha_inicio" class="form-label">Desde</label>
+              <input id="filtro_fecha_inicio" type="date" class="form-control" formControlName="fecha_inicio" />
+            </div>
+            <div class="col-md-3 col-lg-2">
+              <label for="filtro_fecha_fin" class="form-label">Hasta</label>
+              <input id="filtro_fecha_fin" type="date" class="form-control" formControlName="fecha_fin" />
+            </div>
+            <div class="col-md-6 col-lg-2 d-flex gap-2">
+              <button type="submit" class="btn btn-primary" [disabled]="cargandoCortes()">Buscar</button>
+              <button type="button" class="btn btn-outline-secondary" (click)="limpiarFiltrosHistorial()">
+                Limpiar
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <strong>Sesiones y cortes</strong>
+        @if (cargandoCortes()) {
+          <span class="small text-muted">Cargando...</span>
+        }
+      </div>
+      <div class="card-body p-0">
+        @if (cortes().length === 0) {
+          <div class="p-3 text-muted">
+            No hay cortes registrados.
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>ID</th>
+                  <th>Caja</th>
+                  <th>Abrio</th>
+                  <th>Fecha</th>
+                  <th>Estado</th>
+                  <th>Contado</th>
+                  <th>Credito</th>
+                  <th>Abonos</th>
+                  <th>Esperado</th>
+                  <th class="text-end"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (corte of cortes(); track corte.id) {
+                  <tr>
+                    <td>{{ corte.id }}</td>
+                    <td>{{ corte.caja_nombre }}</td>
+                    <td>{{ corte.usuario_apertura_nombre }}</td>
+                    <td>{{ corte.fecha_apertura | formatoFecha }}</td>
+                    <td>
+                      <span
+                        class="badge"
+                        [class.text-bg-success]="corte.estatus === 'ABIERTA'"
+                        [class.text-bg-secondary]="corte.estatus === 'CERRADA'"
+                        [class.text-bg-danger]="corte.estatus === 'CANCELADA'"
+                      >
+                        {{ corte.estatus }}
+                      </span>
+                    </td>
+                    <td>{{ formatearMoneda(corte.ventas_contado) }}</td>
+                    <td>{{ formatearMoneda(corte.ventas_credito) }}</td>
+                    <td>{{ formatearMoneda(corte.abonos_efectivo) }}</td>
+                    <td>{{ formatearMoneda(corte.monto_esperado_caja) }}</td>
+                    <td class="text-end">
+                      <button type="button" class="btn btn-sm btn-outline-primary" (click)="verDetalleCorte(corte)">
+                        Ver detalle
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (mostrandoCierre() && detalleApertura()) {
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <form [formGroup]="formCerrar" (ngSubmit)="cerrarCaja()">
+            <div class="modal-header">
+              <h2 class="modal-title h5">Cerrar caja</h2>
+              <button
+                type="button"
+                class="btn-close"
+                aria-label="Cerrar"
+                (click)="cancelarCierre()"
+                [disabled]="procesando()"
+              ></button>
+            </div>
+            <div class="modal-body">
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <small class="text-muted d-block">Monto esperado</small>
+                  <strong>{{ formatearMoneda(detalleApertura()!.resumen.monto_esperado_caja) }}</strong>
+                </div>
+                <div class="col-sm-6">
+                  <small class="text-muted d-block">Diferencia calculada</small>
+                  <strong>{{ formatearMoneda(obtenerDiferenciaCierre()) }}</strong>
+                </div>
+                <div class="col-12">
+                  <label for="monto_final_declarado" class="form-label">Monto contado/declarado *</label>
+                  <input
+                    id="monto_final_declarado"
+                    type="number"
+                    step="0.01"
+                    class="form-control"
+                    formControlName="monto_final_declarado"
+                    [class.is-invalid]="
+                      formCerrar.controls.monto_final_declarado.touched &&
+                      formCerrar.controls.monto_final_declarado.invalid
+                    "
+                  />
+                  @if (
+                    formCerrar.controls.monto_final_declarado.touched &&
+                    formCerrar.controls.monto_final_declarado.invalid
+                  ) {
+                    <div class="invalid-feedback">
+                      Capture un monto valido.
+                    </div>
+                  }
+                </div>
+                <div class="col-12">
+                  <label for="observaciones_cierre" class="form-label">Observaciones</label>
+                  <textarea
+                    id="observaciones_cierre"
+                    rows="3"
+                    class="form-control"
+                    formControlName="observaciones_cierre"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" (click)="cancelarCierre()" [disabled]="procesando()">
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-danger" [disabled]="procesando()">
+                {{ procesando() ? 'Procesando...' : 'Confirmar cierre' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (mostrandoAbono() && detalleApertura()) {
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+          <form [formGroup]="formAbono" (ngSubmit)="registrarAbono()">
+            <div class="modal-header">
+              <h2 class="modal-title h5">Registrar abono</h2>
+              <button
+                type="button"
+                class="btn-close"
+                aria-label="Cerrar"
+                (click)="cancelarAbono()"
+                [disabled]="guardandoAbono()"
+              ></button>
+            </div>
+            <div class="modal-body">
+              @if (errorAbono()) {
+                <div class="alert alert-danger">
+                  {{ errorAbono() }}
+                </div>
+              }
+
+              <div class="row g-3">
+                <div class="col-12">
+                  <label for="cuenta_busqueda" class="form-label">Cuenta o cliente *</label>
+                  <div class="input-group">
+                    <input
+                      id="cuenta_busqueda"
+                      type="text"
+                      class="form-control"
+                      formControlName="cuenta_busqueda"
+                      placeholder="Buscar por folio o titular"
+                      [class.is-invalid]="
+                        formAbono.controls.cuenta_credito_id.touched &&
+                        formAbono.controls.cuenta_credito_id.invalid
+                      "
+                    />
+                    @if (cuentaSeleccionada()) {
+                      <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        (click)="limpiarCuentaSeleccionada()"
+                        [disabled]="guardandoAbono()"
+                      >
+                        Limpiar
+                      </button>
+                    }
+                  </div>
+                  @if (
+                    formAbono.controls.cuenta_credito_id.touched &&
+                    formAbono.controls.cuenta_credito_id.invalid
+                  ) {
+                    <div class="text-danger small mt-1">
+                      Debe seleccionar una cuenta de credito.
+                    </div>
+                  }
+                  @if (buscandoCuentas()) {
+                    <div class="small text-muted mt-1">Buscando cuentas...</div>
+                  }
+                  @if (resultadosCuentas().length > 0) {
+                    <div class="list-group mt-2">
+                      @for (cuenta of resultadosCuentas(); track cuenta.cuenta_id) {
+                        <button
+                          type="button"
+                          class="list-group-item list-group-item-action"
+                          (click)="seleccionarCuenta(cuenta)"
+                          [disabled]="guardandoAbono()"
+                        >
+                          <div class="d-flex justify-content-between gap-3">
+                            <div>
+                              <strong>{{ cuenta.titular }}</strong>
+                              <div class="small text-muted">{{ cuenta.folio }}</div>
+                            </div>
+                            <div class="text-end">
+                              <span class="small text-muted d-block">Saldo</span>
+                              <strong>{{ formatearMoneda(cuenta.saldo_actual) }}</strong>
+                            </div>
+                          </div>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+
+                @if (cuentaSeleccionada()) {
+                  <div class="col-12">
+                    <div class="border rounded p-3">
+                      @if (cargandoSaldoCuenta()) {
+                        <div class="d-flex align-items-center gap-2 text-primary">
+                          <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                          <span>Actualizando saldo...</span>
+                        </div>
+                      } @else {
+                        <div class="row g-3">
+                          <div class="col-md-6">
+                            <small class="text-muted d-block">Titular</small>
+                            <strong>{{ cuentaSeleccionada()!.titular }}</strong>
+                          </div>
+                          <div class="col-md-6">
+                            <small class="text-muted d-block">Folio</small>
+                            <strong>{{ cuentaSeleccionada()!.folio }}</strong>
+                          </div>
+                          <div class="col-md-6">
+                            <small class="text-muted d-block">Saldo actual</small>
+                            <strong class="text-danger">
+                              {{ formatearMoneda(cuentaSeleccionada()!.saldo_actual) }}
+                            </strong>
+                          </div>
+                          <div class="col-md-6">
+                            <small class="text-muted d-block">Credito disponible</small>
+                            <strong class="text-success">
+                              {{ formatearMoneda(cuentaSeleccionada()!.credito_disponible) }}
+                            </strong>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <div class="col-md-6">
+                  <label for="metodo_pago_id_abono" class="form-label">Metodo de pago *</label>
+                  <select
+                    id="metodo_pago_id_abono"
+                    class="form-select"
+                    formControlName="metodo_pago_id"
+                    [class.is-invalid]="
+                      formAbono.controls.metodo_pago_id.touched &&
+                      formAbono.controls.metodo_pago_id.invalid
+                    "
+                    [disabled]="cargandoMetodosPago() || guardandoAbono()"
+                  >
+                    <option [ngValue]="null">Seleccione un metodo</option>
+                    @for (metodo of metodosPago(); track metodo.id) {
+                      <option [ngValue]="metodo.id">{{ metodo.nombre }}</option>
+                    }
+                  </select>
+                  @if (
+                    formAbono.controls.metodo_pago_id.touched &&
+                    formAbono.controls.metodo_pago_id.invalid
+                  ) {
+                    <div class="invalid-feedback">
+                      Debe seleccionar un metodo de pago.
+                    </div>
+                  }
+                </div>
+
+                <div class="col-md-6">
+                  <label for="monto_abono" class="form-label">Monto *</label>
+                  <input
+                    id="monto_abono"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    class="form-control"
+                    formControlName="monto"
+                    [class.is-invalid]="formAbono.controls.monto.touched && formAbono.controls.monto.invalid"
+                  />
+                  @if (formAbono.controls.monto.touched && formAbono.controls.monto.invalid) {
+                    <div class="invalid-feedback">
+                      Capture un monto mayor a cero.
+                    </div>
+                  }
+                </div>
+
+                <div class="col-12">
+                  <label for="observaciones_abono" class="form-label">Observaciones</label>
+                  <textarea
+                    id="observaciones_abono"
+                    rows="3"
+                    class="form-control"
+                    formControlName="observaciones"
+                    [disabled]="guardandoAbono()"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                (click)="cancelarAbono()"
+                [disabled]="guardandoAbono()"
+              >
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-primary" [disabled]="guardandoAbono()">
+                @if (guardandoAbono()) {
+                  <span class="spinner-border spinner-border-sm me-2"></span>
+                }
+                Registrar abono
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
   }
 </div>

@@ -6,15 +6,17 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { AuthService } from '../../../../core/services/auth.service';
 import { AperturasCajaService } from '../../../aperturas-caja/services/aperturas-caja.service';
+import { AperturaCaja } from '../../../aperturas-caja/models/apertura-caja.model';
 import { UsuariosService } from '../../../usuarios/services/usuarios.service';
 import { Usuario } from '../../../usuarios/models/usuario.model';
 import { Venta } from '../../models/venta.model';
 import { VentasService } from '../../services/ventas.service';
+import { FormatoFechaPipe } from '../../../../core/pipes/formato-fecha.pipe';
 
 @Component({
   selector: 'app-ventas-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, FormatoFechaPipe],
   templateUrl: './ventas-list.html',
   styleUrl: './ventas-list.scss'
 })
@@ -27,16 +29,22 @@ export class VentasListComponent implements OnInit {
 
   readonly ventas = signal<Venta[]>([]);
   readonly usuarios = signal<Usuario[]>([]);
+  readonly aperturaActiva = signal<AperturaCaja | null>(null);
 
   readonly cargando = signal(false);
   readonly cargandoCatalogos = signal(false);
   readonly cancelandoVentaId = signal<number | null>(null);
   readonly error = signal('');
   readonly exito = signal('');
+  readonly mostrandoHistorico = signal(false);
 
-  readonly currentUser = this.authService.currentUser;
   readonly isAdmin = this.authService.isAdmin;
   readonly puedeCancelar = computed(() => this.isAdmin());
+  readonly tituloVista = computed(() =>
+    this.mostrandoHistorico()
+      ? 'Ventas historicas'
+      : 'Ventas de la apertura activa'
+  );
 
   aperturaIdSeleccionada: number | null = null;
   usuarioIdSeleccionado: number | null = null;
@@ -63,7 +71,7 @@ export class VentasListComponent implements OnInit {
       next: (usuariosResponse) => {
         this.usuarios.set(usuariosResponse);
         this.cargandoCatalogos.set(false);
-        this.cargarVentas();
+        this.cargarVentasDeMiApertura();
       },
       error: (err) => {
         console.error('Error al cargar usuarios', err);
@@ -80,6 +88,7 @@ export class VentasListComponent implements OnInit {
 
     this.aperturasCajaService.obtenerMiActiva().subscribe({
       next: (apertura) => {
+        this.aperturaActiva.set(apertura);
         this.aperturaIdSeleccionada = apertura.id;
 
         this.ventasService.listarPorApertura(apertura.id).subscribe({
@@ -95,6 +104,7 @@ export class VentasListComponent implements OnInit {
         });
       },
       error: (err) => {
+        this.aperturaActiva.set(null);
         this.ventas.set([]);
         this.cargando.set(false);
 
@@ -110,6 +120,11 @@ export class VentasListComponent implements OnInit {
   }
 
   cargarVentas(): void {
+    if (!this.mostrandoHistorico()) {
+      this.cargarVentasDeMiApertura();
+      return;
+    }
+
     this.cargando.set(true);
     this.error.set('');
     this.exito.set('');
@@ -134,11 +149,6 @@ export class VentasListComponent implements OnInit {
       return;
     }
 
-    if (!this.isAdmin()) {
-      this.cargarVentasDeMiApertura();
-      return;
-    }
-
     this.ventasService.listar().subscribe({
       next: (response) => {
         this.ventas.set(response);
@@ -153,12 +163,12 @@ export class VentasListComponent implements OnInit {
   }
 
   limpiarFiltros(): void {
-    this.aperturaIdSeleccionada = null;
     this.usuarioIdSeleccionado = null;
     this.error.set('');
     this.exito.set('');
 
-    if (this.isAdmin()) {
+    if (this.mostrandoHistorico()) {
+      this.aperturaIdSeleccionada = null;
       this.cargarVentas();
       return;
     }
@@ -166,8 +176,21 @@ export class VentasListComponent implements OnInit {
     this.cargarVentasDeMiApertura();
   }
 
+  verHistorico(): void {
+    this.mostrandoHistorico.set(true);
+    this.aperturaIdSeleccionada = null;
+    this.usuarioIdSeleccionado = null;
+    this.cargarVentas();
+  }
+
+  verAperturaActiva(): void {
+    this.mostrandoHistorico.set(false);
+    this.usuarioIdSeleccionado = null;
+    this.cargarVentasDeMiApertura();
+  }
+
   irANueva(): void {
-    this.router.navigate(['/ventas/nueva']);
+    this.router.navigate(['/ventas']);
   }
 
   irADetalle(ventaId: number): void {

@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
+import { FormatoFechaPipe } from '../../../../core/pipes/formato-fecha.pipe';
+import { FormatoFechaService } from '../../../../core/services/formato-fecha.service';
 import { CuentaCreditoAutorizadosComponent } from '../cuenta-credito-autorizados/cuenta-credito-autorizados';
 import {
   CuentaCreditoMovimientosResponse,
@@ -13,7 +15,7 @@ import { PrintService } from '../../services/print.service';
 @Component({
   selector: 'app-cuenta-credito-detalle',
   standalone: true,
-  imports: [CommonModule, RouterLink, CuentaCreditoAutorizadosComponent],
+  imports: [CommonModule, RouterLink, CuentaCreditoAutorizadosComponent, FormatoFechaPipe],
   templateUrl: './cuenta-credito-detalle.html',
   styleUrl: './cuenta-credito-detalle.scss'
 })
@@ -21,6 +23,7 @@ export class CuentaCreditoDetalleComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly cuentasCreditoService = inject(CuentasCreditoService);
   private readonly printService = inject(PrintService);
+  private readonly formatoFechaService = inject(FormatoFechaService);
 
   readonly saldo = signal<CuentaCreditoSaldo | null>(null);
   readonly movimientos = signal<CuentaCreditoMovimientosResponse | null>(null);
@@ -116,7 +119,7 @@ export class CuentaCreditoDetalleComponent implements OnInit {
     return {
       impresora: this.impresora,
       folio_pago: `EST-${saldo.cuenta_id}`,
-      fecha_pago: new Date().toISOString(),
+      fecha_pago: this.formatoFechaService.formatear(new Date()),
       cliente_pago: saldo.titular,
       titular: saldo.titular,
       cuenta_folio: saldo.folio,
@@ -127,7 +130,7 @@ export class CuentaCreditoDetalleComponent implements OnInit {
       total_cargos: Number(saldo.total_cargos ?? 0),
       total_abonos: Number(saldo.total_abonos ?? 0),
       movimientos: (movimientos.movimientos ?? []).map((movimiento) => ({
-        fecha: movimiento.fecha_movimiento,
+        fecha: this.formatoFechaService.formatear(movimiento.fecha_movimiento),
         concepto: movimiento.tipo_movimiento,
         referencia: movimiento.referencia || '',
         cliente: movimiento.cliente_nombre || '',
@@ -137,4 +140,5 @@ export class CuentaCreditoDetalleComponent implements OnInit {
       }))
     };
   }
+
 }

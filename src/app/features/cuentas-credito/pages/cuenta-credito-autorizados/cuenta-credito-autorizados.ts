@@ -7,6 +7,7 @@ import {
 } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 
+import { FormatoFechaPipe } from '../../../../core/pipes/formato-fecha.pipe';
 import { Cliente } from '../../../clientes/models/cliente.model';
 import { ClientesService } from '../../../clientes/services/clientes';
 import {
@@ -19,7 +20,7 @@ import { CuentasCreditoAutorizadosService } from '../../services/cuentas-credito
 @Component({
   selector: 'app-cuenta-credito-autorizados',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, FormatoFechaPipe],
   templateUrl: './cuenta-credito-autorizados.html',
   styleUrl: './cuenta-credito-autorizados.scss'
 })

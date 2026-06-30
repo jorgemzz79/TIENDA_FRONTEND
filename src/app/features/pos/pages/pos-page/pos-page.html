@@ -1,0 +1,512 @@
+<div class="container-fluid mt-4 px-3 px-lg-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="mb-0">Punto de venta</h3>
+      <small class="text-muted">Captura operativa de productos, venta libre y cliente</small>
+    </div>
+
+    <a routerLink="/ventas/historial" class="btn btn-outline-secondary btn-sm">Historial</a>
+  </div>
+
+  @if (cargandoCaja()) {
+    <app-alert tipo="carga" mensaje="Validando apertura de caja..." [visible]="true" />
+  } @else if (pantallaBloqueada()) {
+    <app-alert tipo="error" [mensaje]="error()" [visible]="!!error()" />
+
+    <div class="card">
+      <div class="card-body">
+        <p class="mb-3">Para capturar ventas debe existir una apertura de caja activa.</p>
+        <a routerLink="/aperturas-caja" class="btn btn-primary">Ir a apertura de caja</a>
+      </div>
+    </div>
+  } @else {
+    <app-alert tipo="exito" [mensaje]="exito()" [visible]="!!exito()" />
+    <app-alert tipo="error" [mensaje]="error()" [visible]="!!error()" />
+
+    <div class="row g-3 align-items-start">
+      <div class="col-12 col-xl-8">
+        <div class="card mb-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="card-title mb-0">Buscar productos</h5>
+              <button type="button" class="btn btn-outline-secondary" (click)="mostrarVentaLibre()">
+                Venta libre
+              </button>
+            </div>
+
+            <form class="row g-2 align-items-end" (ngSubmit)="buscarProductos()">
+              <div class="col-12 col-md-9">
+                <label for="busquedaProducto" class="form-label">Producto</label>
+                <input
+                  #busquedaProductoInput
+                  id="busquedaProducto"
+                  type="text"
+                  class="form-control form-control-lg pos-search-input"
+                  name="busquedaProducto"
+                  [(ngModel)]="busquedaProducto"
+                  (ngModelChange)="buscarProductosMientrasEscribe()"
+                  (keydown.enter)="agregarProductoDesdeBusqueda($event)"
+                  placeholder="Codigo, codigo de barras o nombre"
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="col-12 col-md-3 d-flex gap-2">
+                <button
+                  type="submit"
+                  class="btn btn-primary flex-fill"
+                  [disabled]="buscandoProductos()"
+                >
+                  {{ buscandoProductos() ? 'Buscando...' : 'Buscar' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  (click)="limpiarBusquedaProductos()"
+                >
+                  Limpiar
+                </button>
+              </div>
+            </form>
+
+            <app-alert tipo="error" [mensaje]="errorProductos()" [visible]="!!errorProductos()" />
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Codigo</th>
+                  <th>Nombre</th>
+                  <th class="text-end">Precio</th>
+                  <th class="text-end">Stock</th>
+                  <th class="text-end">Accion</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (buscandoProductos()) {
+                  <tr>
+                    <td colspan="5" class="text-center py-4">
+                      <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Buscando...</span>
+                      </div>
+                    </td>
+                  </tr>
+                } @else {
+                  @for (producto of resultadosProductos(); track producto.id) {
+                    <tr>
+                      <td>
+                        <div class="fw-semibold">{{ producto.codigo }}</div>
+                        <small class="text-muted">{{ producto.codigo_barras || '-' }}</small>
+                      </td>
+                      <td>{{ producto.nombre }}</td>
+                      <td class="text-end">{{ producto.precio_venta | currency: 'MXN' }}</td>
+                      <td class="text-end">
+                        <span
+                          class="badge"
+                          [ngClass]="{
+                            'bg-success': productoDisponible(producto),
+                            'bg-danger': !productoDisponible(producto),
+                          }"
+                        >
+                          {{ producto.stock_actual | number: '1.0-3' }}
+                        </span>
+                      </td>
+                      <td class="text-end">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-primary"
+                          [disabled]="!productoDisponible(producto)"
+                          (click)="agregarProducto(producto)"
+                        >
+                          Agregar
+                        </button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5" class="text-center text-muted py-3">
+                        Busque productos para agregarlos a la venta
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        @if (mostrandoVentaLibre()) {
+          <div class="card mb-3">
+            <div class="card-body">
+              <h5 class="card-title">Venta libre</h5>
+              <form
+                class="row g-2 align-items-end"
+                [formGroup]="ventaLibreForm"
+                (ngSubmit)="agregarVentaLibre()"
+              >
+                <div class="col-12 col-md-5">
+                  <label for="descripcionLibre" class="form-label">Descripcion *</label>
+                  <input
+                    id="descripcionLibre"
+                    type="text"
+                    class="form-control"
+                    formControlName="descripcion"
+                    (focus)="seleccionarTexto($event)"
+                  />
+                  @if (
+                    ventaLibreForm.controls.descripcion.invalid &&
+                    ventaLibreForm.controls.descripcion.touched
+                  ) {
+                    <div class="text-danger small mt-1">La descripcion es obligatoria.</div>
+                  }
+                </div>
+
+                <div class="col-6 col-md-2">
+                  <label for="cantidadLibre" class="form-label">Cantidad *</label>
+                  <input
+                    id="cantidadLibre"
+                    type="number"
+                    class="form-control text-end"
+                    min="0.001"
+                    step="0.001"
+                    formControlName="cantidad"
+                    (focus)="seleccionarTexto($event)"
+                  />
+                </div>
+
+                <div class="col-6 col-md-2">
+                  <label for="precioLibre" class="form-label">Precio *</label>
+                  <input
+                    id="precioLibre"
+                    type="number"
+                    class="form-control text-end"
+                    min="0.01"
+                    step="0.01"
+                    formControlName="precio_unitario"
+                    (focus)="seleccionarTexto($event)"
+                  />
+                </div>
+
+                <div class="col-12 col-md-3">
+                  <label for="descuentoLibre" class="form-label">Descuento</label>
+                  <input
+                    id="descuentoLibre"
+                    type="number"
+                    class="form-control text-end"
+                    min="0"
+                    step="0.01"
+                    formControlName="descuento"
+                    (focus)="seleccionarTexto($event)"
+                  />
+                </div>
+
+                <div class="col-12 d-flex gap-2">
+                  <button type="submit" class="btn btn-primary">Agregar partida</button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    (click)="cancelarVentaLibre()"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+
+              <app-alert
+                tipo="error"
+                [mensaje]="errorVentaLibre()"
+                [visible]="!!errorVentaLibre()"
+              />
+            </div>
+          </div>
+        }
+
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title mb-3">Carrito</h5>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Partida</th>
+                  <th class="text-end">Cantidad</th>
+                  <th class="text-end">Precio</th>
+                  <th class="text-end">Total</th>
+                  <th class="text-end">Accion</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of carrito(); track item.id) {
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ item.descripcion }}</div>
+                      <small class="text-muted">
+                        @if (item.tipo === 'PRODUCTO') {
+                          {{ item.producto?.codigo }}
+                        } @else {
+                          Venta libre
+                        }
+                      </small>
+                      @if (item.descuento > 0) {
+                        <div class="small text-muted">
+                          Desc. {{ descuentoItem(item) | currency: 'MXN' }}
+                        </div>
+                      }
+                    </td>
+                    <td class="text-end pos-cantidad">
+                      <div class="input-group input-group-sm justify-content-end">
+                        <button
+                          type="button"
+                          class="btn btn-outline-secondary"
+                          (click)="ajustarCantidad(item.id, -1)"
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          class="form-control text-end"
+                          min="1"
+                          step="1"
+                          [value]="item.cantidad"
+                          (change)="cambiarCantidad(item.id, $event)"
+                        />
+                        <button
+                          type="button"
+                          class="btn btn-outline-secondary"
+                          (click)="ajustarCantidad(item.id, 1)"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </td>
+                    <td class="text-end">{{ item.precio_unitario | currency: 'MXN' }}</td>
+                    <td class="text-end fw-semibold">{{ totalItem(item) | currency: 'MXN' }}</td>
+                    <td class="text-end">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        (click)="eliminarItem(item.id)"
+                      >
+                        Eliminar
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="text-center text-muted py-3">
+                      No hay partidas en el carrito
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-xl-4">
+        <div class="pos-sidebar">
+          <div class="card mb-3">
+            <div class="card-body">
+              <div class="small text-muted text-uppercase">Caja activa</div>
+              <div class="h4 mb-1">{{ nombreCajaActiva() }}</div>
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Apertura #{{ aperturaActiva()?.id }}</span>
+                <span>{{ aperturaActiva()?.fecha_apertura | formatoFecha }}</span>
+              </div>
+              <div class="small text-muted">Abrio: {{ usuarioApertura() }}</div>
+            </div>
+          </div>
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <form class="row g-2 align-items-end" (ngSubmit)="buscarClientes()">
+                <div class="col-12">
+                  <label for="busquedaCliente" class="form-label">Cliente</label>
+                  <input
+                    id="busquedaCliente"
+                    type="text"
+                    class="form-control pos-search-input"
+                    name="busquedaCliente"
+                    [(ngModel)]="busquedaCliente"
+                    (ngModelChange)="buscarClientesMientrasEscribe()"
+                    placeholder="Nombre o telefono"
+                    autocomplete="off"
+                  />
+                </div>
+
+                <div class="col-12 d-flex gap-2">
+                  <button type="submit" class="btn btn-primary" [disabled]="buscandoClientes()">
+                    {{ buscandoClientes() ? 'Buscando...' : 'Buscar' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    (click)="limpiarCliente()"
+                  >
+                    Cambiar cliente
+                  </button>
+                </div>
+              </form>
+
+              @if (clienteSeleccionado()) {
+                <div class="alert alert-success mt-3 mb-0">
+                  <div class="fw-semibold">{{ nombreCompletoCliente(clienteSeleccionado()) }}</div>
+                  <div class="small">{{ clienteSeleccionado()?.telefono || '-' }}</div>
+                </div>
+              }
+
+              <app-alert tipo="error" [mensaje]="errorClientes()" [visible]="!!errorClientes()" />
+            </div>
+          </div>
+
+          @if (resultadosClientes().length) {
+            <div class="card mb-3">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Cliente</th>
+                      <th>Telefono</th>
+                      <th class="text-end">Accion</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (cliente of resultadosClientes(); track cliente.id) {
+                      <tr>
+                        <td>{{ nombreCompletoCliente(cliente) }}</td>
+                        <td>{{ cliente.telefono || '-' }}</td>
+                        <td class="text-end">
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-primary"
+                            (click)="seleccionarCliente(cliente)"
+                          >
+                            Seleccionar
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+
+          <div class="card mb-3">
+            <div class="card-body">
+              <label for="tipoPago" class="form-label">Tipo de venta</label>
+              <select
+                id="tipoPago"
+                class="form-select"
+                [ngModel]="tipoPago()"
+                (ngModelChange)="cambiarTipoPago($event)"
+                name="tipoPago"
+              >
+                <option value="EFECTIVO">EFECTIVO</option>
+                <option value="CREDITO">CREDITO</option>
+              </select>
+
+              @if (consultandoCredito()) {
+                <app-alert tipo="carga" mensaje="Consultando credito..." [visible]="true" />
+              }
+
+              @if (tipoPago() === 'CREDITO' && creditoDisponible()) {
+                <div class="border rounded p-3 mt-3">
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Disponible</span>
+                    <strong>
+                      {{ creditoDisponible()!.credito_disponible | currency: 'MXN' }}
+                    </strong>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Limite</span>
+                    <strong>{{ creditoDisponible()!.limite_credito | currency: 'MXN' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span>Saldo</span>
+                    <strong>{{ creditoDisponible()!.saldo_actual | currency: 'MXN' }}</strong>
+                  </div>
+
+                  @if (ventaCreditoBloqueada()) {
+                    <div class="alert alert-danger mt-3 mb-0">
+                      {{
+                        creditoDisponible()!.motivo_no_permitida ||
+                          'El cliente no tiene cuenta de credito disponible.'
+                      }}
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title mb-3">Cobro</h5>
+
+              <div class="d-flex justify-content-between mb-2">
+                <span>Subtotal</span>
+                <strong>{{ subtotal() | currency: 'MXN' }}</strong>
+              </div>
+
+              <div class="d-flex justify-content-between mb-3">
+                <span>Descuento</span>
+                <strong>{{ descuentoAplicado() | currency: 'MXN' }}</strong>
+              </div>
+
+              <div class="pos-total border-top pt-3 mb-3">
+                <div class="text-muted text-uppercase small">Total</div>
+                <div>{{ total() | currency: 'MXN' }}</div>
+              </div>
+
+              @if (tipoPago() === 'EFECTIVO') {
+                <div class="mb-3">
+                  <label for="efectivoRecibido" class="form-label">Efectivo recibido</label>
+                  <input
+                    id="efectivoRecibido"
+                    type="number"
+                    class="form-control form-control-lg text-end"
+                    min="0"
+                    step="0.01"
+                    [value]="efectivoRecibido()"
+                    (input)="cambiarEfectivoRecibido($event)"
+                    (focus)="seleccionarTexto($event)"
+                  />
+                </div>
+
+                <div class="pos-cambio mb-2">
+                  <div class="text-muted text-uppercase small">Cambio</div>
+                  <div>{{ cambio() | currency: 'MXN' }}</div>
+                </div>
+
+                @if (faltante() > 0) {
+                  <div class="alert alert-warning py-2">
+                    Faltan {{ faltante() | currency: 'MXN' }} para cubrir la venta.
+                  </div>
+                }
+              }
+
+              <button
+                type="button"
+                class="btn btn-primary btn-lg w-100 mt-2"
+                [disabled]="
+                  guardando() ||
+                  consultandoCredito() ||
+                  ventaCreditoBloqueada() ||
+                  (tipoPago() === 'EFECTIVO' && faltante() > 0)
+                "
+                (click)="cobrar()"
+              >
+                {{ guardando() ? 'Registrando...' : 'Cobrar' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>
