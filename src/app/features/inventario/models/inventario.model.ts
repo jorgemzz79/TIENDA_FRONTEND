@@ -57,6 +57,10 @@ export interface ExistenciaProducto {
   permite_venta_sin_stock: boolean;
   stock_actual: number;
   stock_minimo: number;
+  unidad_medida_id: number;
+  unidad_nombre: string;
+  unidad_clave: string;
+  permite_decimal: boolean;
 }
 
 export type MovimientoInventarioResult = MovimientoInventario | InventarioSinControl;

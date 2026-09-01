@@ -10,7 +10,13 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs';
 
 import { AppAlertComponent } from '../../../../core/components/app-alert/app-alert';
@@ -266,6 +272,7 @@ export class InventarioPageComponent {
     this.inventarioService.obtenerExistencia(productoId).subscribe({
       next: (response) => {
         this.existencia.set(response);
+        this.actualizarValidadoresCantidad(response);
         this.cargarMovimientosProducto(productoId);
       },
       error: (err: HttpErrorResponse) => {
@@ -510,6 +517,22 @@ export class InventarioPageComponent {
     return this.esSalidaInventario(movimiento) ? 'text-danger' : 'text-success';
   }
 
+  cantidadMinima(): number {
+    return this.existencia()?.permite_decimal ? 0.001 : 1;
+  }
+
+  cantidadPaso(): number {
+    return this.existencia()?.permite_decimal ? 0.001 : 1;
+  }
+
+  mensajeCantidadInvalida(): string {
+    const unidad = this.existencia()?.unidad_nombre ?? 'seleccionada';
+    if (!this.existencia()?.permite_decimal) {
+      return `La unidad ${unidad} sólo permite cantidades enteras.`;
+    }
+    return 'La cantidad debe ser positiva y tener máximo 3 decimales.';
+  }
+
   private limpiarProductoSeleccionado(): void {
     this.productoSeleccionado.set(null);
     this.existencia.set(null);
@@ -517,6 +540,43 @@ export class InventarioPageComponent {
     this.operacionPendiente.set(null);
     this.pestanaActiva.set('kardex');
   }
+
+  private actualizarValidadoresCantidad(existencia: ExistenciaProducto): void {
+    const validadores = existencia.permite_decimal
+      ? [Validators.required, Validators.min(0.001), this.maximoTresDecimales]
+      : [Validators.required, Validators.min(1), this.enteroPositivo];
+
+    for (const control of [
+      this.entradaForm.controls.cantidad,
+      this.ajusteForm.controls.cantidad,
+    ]) {
+      control.setValidators(validadores);
+      control.setValue(1);
+      control.updateValueAndValidity();
+    }
+  }
+
+  private readonly enteroPositivo = (
+    control: AbstractControl<number | null>,
+  ): ValidationErrors | null => {
+    const cantidad = Number(control.value);
+    return Number.isInteger(cantidad) && cantidad > 0
+      ? null
+      : { cantidadEntera: true };
+  };
+
+  private readonly maximoTresDecimales = (
+    control: AbstractControl<number | null>,
+  ): ValidationErrors | null => {
+    const cantidad = Number(control.value);
+    if (!Number.isFinite(cantidad) || cantidad <= 0) {
+      return { cantidadDecimal: true };
+    }
+    const mil = cantidad * 1000;
+    return Math.abs(mil - Math.round(mil)) < Number.EPSILON * 1000
+      ? null
+      : { cantidadDecimal: true };
+  };
 
   private limpiarFormularioOperacion(operacion: OperacionInventario | null): void {
     if (operacion === 'entrada') {
